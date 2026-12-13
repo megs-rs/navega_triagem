@@ -1,0 +1,10 @@
+dependencies {
+    implementation "com.badlogicgames.gdx:gdx:${rootProject.ext.gdxVersion}"
+    implementation "com.badlogicgames.gdx:gdx-freetype:${rootProject.ext.gdxVersion}"
+    implementation "org.xerial:sqlite-jdbc:${rootProject.ext.sqliteVersion}"
+    implementation "org.slf4j:slf4j-api:${rootProject.ext.slf4jVersion}"
+    runtimeOnly "org.slf4j:slf4j-simple:${rootProject.ext.slf4jVersion}"
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}

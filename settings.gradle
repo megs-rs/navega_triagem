@@ -1,0 +1,3 @@
+rootProject.name = 'navega'
+
+include 'core', 'lwjgl3'

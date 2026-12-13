@@ -1,0 +1,26 @@
+plugins {
+    id 'application'
+}
+
+application {
+    mainClass = 'br.local.navega.lwjgl3.Lwjgl3Launcher'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx:${rootProject.ext.gdxVersion}"
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:${rootProject.ext.gdxVersion}"
+    implementation "com.badlogicgames.gdx:gdx-platform:${rootProject.ext.gdxVersion}:natives-desktop"
+    implementation "com.badlogicgames.gdx:gdx-freetype-platform:${rootProject.ext.gdxVersion}:natives-desktop"
+    runtimeOnly "org.slf4j:slf4j-simple:${rootProject.ext.slf4jVersion}"
+}
+
+sourceSets.main.resources.srcDirs += [rootProject.file('assets').absolutePath]
+
+tasks.named('run', JavaExec) {
+    workingDir = rootProject.file('assets')
+    standardInput = System.in
+    if (System.getProperty('navega.db') != null) {
+        systemProperty 'navega.db', System.getProperty('navega.db')
+    }
+}

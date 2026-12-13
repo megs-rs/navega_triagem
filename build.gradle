@@ -1,0 +1,31 @@
+allprojects {
+    group = 'br.local.navega'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+ext {
+    gdxVersion = '1.12.1'
+    sqliteVersion = '3.55.0.0'
+    slf4jVersion = '2.0.13'
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+}
