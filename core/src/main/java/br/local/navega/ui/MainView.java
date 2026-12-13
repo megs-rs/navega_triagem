@@ -11,8 +11,11 @@ import br.local.navega.model.DirNode;
 import br.local.navega.model.DirectoryTreeBuilder;
 import br.local.navega.model.FileRecord;
 import br.local.navega.util.FormatUtil;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -30,6 +33,7 @@ public final class MainView {
     private static final Color STATUS_NORMAL = new Color(0.65f, 0.70f, 0.78f, 1f);
     private static final Color STATUS_ERROR = new Color(0.95f, 0.48f, 0.48f, 1f);
 
+    private final Stage stage;
     private final Skin skin;
     private final DbExecutor dbExecutor;
     private final Table root = new Table();
@@ -49,8 +53,10 @@ public final class MainView {
     private DirNode selectedDir;
     private int offset;
     private long queryToken;
+    private Pane focusedPane = Pane.DIRS;
 
     public MainView(Stage stage, Skin skin, DbExecutor dbExecutor) {
+        this.stage = stage;
         this.skin = skin;
         this.dbExecutor = dbExecutor;
 
@@ -65,6 +71,16 @@ public final class MainView {
 
         dbField = new TextField(AppConfig.resolveDefaultDbPath(), skin);
         dbField.setMessageText("caminho do triagem_hd.db");
+        dbField.addCaptureListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (keycode == Input.Keys.ENTER || keycode == Input.Keys.NUMPAD_ENTER) {
+                    openDatabase(dbField.getText());
+                    return true;
+                }
+                return false;
+            }
+        });
         top.add(dbField).width(560f).padRight(8f);
 
         TextButton openButton = new TextButton("Abrir", skin);
@@ -73,12 +89,14 @@ public final class MainView {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 openDatabase(dbField.getText());
+                requestFocus(Pane.DIRS);
             }
         });
         reloadButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 openDatabase(dbPath != null ? dbPath : dbField.getText());
+                requestFocus(Pane.DIRS);
             }
         });
         top.add(openButton).padRight(6f);
@@ -111,13 +129,19 @@ public final class MainView {
         Table bottom = new Table(skin);
         bottom.setBackground(skin.getDrawable("top-bg"));
         bottom.pad(5f, 12f, 5f, 12f);
-        status = new Label("Pronto.", skin, "small");
+        status = new Label("Pronto. Setas navegam; Enter passa de painel.", skin, "small");
         status.setColor(STATUS_NORMAL);
         bottom.add(status).left().expandX();
         root.add(bottom).growX();
 
+        addFocusOnClick(directoryPane, Pane.DIRS);
+        addFocusOnClick(filesPane, Pane.FILES);
+        addFocusOnClick(detailsPane, Pane.DETAILS);
+        installKeyboard();
+
         detailsPane.show(null);
         openDatabase(AppConfig.resolveDefaultDbPath());
+        requestFocus(Pane.DIRS);
     }
 
     public void openDatabase(String path) {
@@ -162,6 +186,7 @@ public final class MainView {
             + stats.duplicates() + " duplicata(s)");
         setStatus("Banco aberto: " + dbPath, false);
         directoryPane.setTree(snapshot.tree(), this::onDirectorySelected);
+        requestFocus(Pane.DIRS);
     }
 
     private void onDirectorySelected(DirNode node) {
@@ -170,6 +195,7 @@ public final class MainView {
         }
         selectedDir = node;
         offset = 0;
+        detailsPane.show(null);
         loadPage(0);
     }
 
@@ -207,6 +233,112 @@ public final class MainView {
         detailsPane.show(record);
     }
 
+    private void addFocusOnClick(Actor actor, Pane pane) {
+        actor.addCaptureListener(new InputListener() {
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                if (pointer == 0) {
+                    requestFocus(pane);
+                }
+                return false;
+            }
+        });
+    }
+
+    private void installKeyboard() {
+        root.addListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (stage.getKeyboardFocus() == dbField) {
+                    return false;
+                }
+                return handleKey(keycode);
+            }
+        });
+    }
+
+    private void requestFocus(Pane pane) {
+        focusedPane = pane;
+        directoryPane.setFocused(pane == Pane.DIRS);
+        filesPane.setFocused(pane == Pane.FILES);
+        detailsPane.setFocused(pane == Pane.DETAILS);
+        switch (pane) {
+            case DIRS -> {
+                stage.setKeyboardFocus(directoryPane);
+                directoryPane.ensureSelection();
+            }
+            case FILES -> {
+                stage.setKeyboardFocus(filesPane);
+                filesPane.selectFirstIfNone();
+            }
+            case DETAILS -> stage.setKeyboardFocus(detailsPane);
+        }
+    }
+
+    private boolean handleKey(int keycode) {
+        switch (focusedPane) {
+            case DIRS -> {
+                switch (keycode) {
+                    case Input.Keys.UP -> directoryPane.moveSelection(-1);
+                    case Input.Keys.DOWN -> directoryPane.moveSelection(1);
+                    case Input.Keys.LEFT -> directoryPane.collapseSelected();
+                    case Input.Keys.RIGHT -> directoryPane.expandSelected();
+                    case Input.Keys.HOME -> directoryPane.selectFirstVisible();
+                    case Input.Keys.END -> directoryPane.selectLastVisible();
+                    case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> {
+                        requestFocus(Pane.FILES);
+                        return true;
+                    }
+                    default -> {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            case FILES -> {
+                switch (keycode) {
+                    case Input.Keys.UP -> filesPane.moveSelection(-1);
+                    case Input.Keys.DOWN -> filesPane.moveSelection(1);
+                    case Input.Keys.LEFT, Input.Keys.PAGE_UP -> filesPane.pagePrev();
+                    case Input.Keys.RIGHT, Input.Keys.PAGE_DOWN -> filesPane.pageNext();
+                    case Input.Keys.HOME -> filesPane.selectFirst();
+                    case Input.Keys.END -> filesPane.selectLast();
+                    case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> {
+                        requestFocus(Pane.DETAILS);
+                        return true;
+                    }
+                    default -> {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            case DETAILS -> {
+                switch (keycode) {
+                    case Input.Keys.UP -> detailsPane.scrollBy(-48f);
+                    case Input.Keys.DOWN -> detailsPane.scrollBy(48f);
+                    case Input.Keys.PAGE_UP -> detailsPane.scrollBy(-320f);
+                    case Input.Keys.PAGE_DOWN -> detailsPane.scrollBy(320f);
+                    case Input.Keys.LEFT -> {
+                        requestFocus(Pane.FILES);
+                        return true;
+                    }
+                    case Input.Keys.RIGHT, Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> {
+                        requestFocus(Pane.DIRS);
+                        return true;
+                    }
+                    default -> {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
     private void setStatus(String message, boolean error) {
         status.setText(message);
         status.setColor(error ? STATUS_ERROR : STATUS_NORMAL);
@@ -230,6 +362,12 @@ public final class MainView {
             db.close();
             db = null;
         }
+    }
+
+    private enum Pane {
+        DIRS,
+        FILES,
+        DETAILS
     }
 
     private record Snapshot(

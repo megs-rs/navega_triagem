@@ -18,6 +18,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 
 public final class UiSkin {
+    private static final String EXTRA_CHARS = "–—•↑↓←→";
+
     private UiSkin() {
     }
 
@@ -39,6 +41,7 @@ public final class UiSkin {
         skin.add("small", new Label.LabelStyle(small, new Color(0.72f, 0.75f, 0.80f, 1f)));
         skin.add("dim", new Label.LabelStyle(font, new Color(0.62f, 0.66f, 0.72f, 1f)));
         skin.add("title", new Label.LabelStyle(big, new Color(0.94f, 0.96f, 1f, 1f)));
+        skin.add("title-focus", new Label.LabelStyle(big, new Color(0.55f, 0.76f, 1f, 1f)));
 
         Drawable panelBg = solid(region, rgb(0x14171d), 1, 1);
         Drawable topBg = solid(region, rgb(0x1d2129), 1, 1);
@@ -46,7 +49,7 @@ public final class UiSkin {
         Drawable rowBg = solid(region, rgb(0x1a1e25), 1, 1);
         Drawable rowSelected = solid(region, rgb(0x21324f), 1, 1);
         Drawable fieldBg = solid(region, rgb(0x11141a), 1, 1);
-        Drawable border = solid(region, rgb(0x2a303b), 5, 5);
+        Drawable splitHandle = solid(region, rgb(0x3d4a5e), 8, 8);
 
         skin.add("panel-bg", panelBg, Drawable.class);
         skin.add("top-bg", topBg, Drawable.class);
@@ -80,7 +83,7 @@ public final class UiSkin {
         skin.add("default", scrollStyle);
 
         SplitPane.SplitPaneStyle splitStyle = new SplitPane.SplitPaneStyle();
-        splitStyle.handle = border;
+        splitStyle.handle = splitHandle;
         skin.add("default-horizontal", splitStyle);
         skin.add("default-vertical", new SplitPane.SplitPaneStyle(splitStyle));
         skin.add("default", splitStyle);
@@ -113,7 +116,7 @@ public final class UiSkin {
         try {
             FreeTypeFontGenerator.FreeTypeFontParameter parameter = new FreeTypeFontGenerator.FreeTypeFontParameter();
             parameter.size = size;
-            parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS;
+            parameter.characters = FreeTypeFontGenerator.DEFAULT_CHARS + EXTRA_CHARS;
             parameter.minFilter = Texture.TextureFilter.Linear;
             parameter.magFilter = Texture.TextureFilter.Linear;
             parameter.kerning = true;

@@ -16,6 +16,17 @@ SQLite `triagem_hd.db` gerado pelo *Triador Local de Diretórios*.
 2. **Arquivos** — tabela paginada do diretório selecionado.
 3. **Detalhes** — todos os metadados do arquivo selecionado.
 
+Os divisores entre as colunas são arrastáveis. A árvore é derivada do banco: diretórios sem
+arquivos indexados (pastas vazias) não aparecem.
+
+## Teclado
+
+- O foco começa no painel **Diretórios** (título destacado); clicar em um painel move o foco.
+- `↑`/`↓` navegam no painel; `←`/`→` recolhem/expandem (diretórios) ou paginam (arquivos).
+- `Home`/`End` vão ao primeiro/último item; `PageUp`/`PageDown` paginam ou rolam os detalhes.
+- **`Enter`** avança o foco: Diretórios → Arquivos → Detalhes → Diretórios.
+- No campo do banco, **`Enter`** abre o banco informado.
+
 ## Requisitos
 
 - Java 17+ (testado com JDK 21)

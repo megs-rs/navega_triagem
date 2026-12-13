@@ -9,13 +9,17 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.Tree;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public final class DirectoryPane extends Table {
     private final Skin skin;
+    private final Label title;
     private final Tree<DirNodeNode, DirNode> tree;
+    private final ScrollPane scroll;
     private final Map<DirNode, DirNodeNode> sceneNodes = new IdentityHashMap<>();
     private Consumer<DirNode> onSelect;
     private boolean suppressEvents;
@@ -24,13 +28,13 @@ public final class DirectoryPane extends Table {
         this.skin = skin;
         setBackground(skin.getDrawable("panel-bg"));
 
-        Label title = new Label("Diretórios", skin, "title");
+        title = new Label("Diretórios", skin, "title");
         add(title).left().pad(10f, 12f, 6f, 12f).row();
 
         tree = new Tree<>(skin);
         tree.setIndentSpacing(18f);
         tree.setYSpacing(2f);
-        ScrollPane scroll = new ScrollPane(tree, skin);
+        scroll = new ScrollPane(tree, skin);
         scroll.setFadeScrollBars(false);
         scroll.setScrollingDisabled(true, false);
         add(scroll).grow().pad(0f, 4f, 4f, 4f);
@@ -56,6 +60,7 @@ public final class DirectoryPane extends Table {
         try {
             sceneNodes.clear();
             tree.clearChildren(true);
+            scroll.setScrollY(0f);
             if (root == null) {
                 return;
             }
@@ -70,6 +75,7 @@ public final class DirectoryPane extends Table {
                     expandAncestors(scene);
                     tree.getSelection().set(scene);
                     tree.layout();
+                    scrollToNode(scene);
                 }
             }
         } finally {
@@ -85,8 +91,126 @@ public final class DirectoryPane extends Table {
         try {
             sceneNodes.clear();
             tree.clearChildren(true);
+            scroll.setScrollY(0f);
         } finally {
             suppressEvents = false;
+        }
+    }
+
+    public void setFocused(boolean focused) {
+        title.setStyle(skin.get(focused ? "title-focus" : "title", Label.LabelStyle.class));
+    }
+
+    public void ensureSelection() {
+        DirNodeNode selected = tree.getSelectedNode();
+        if (selected != null) {
+            scrollToNode(selected);
+            return;
+        }
+        List<DirNodeNode> visible = visibleNodes();
+        if (!visible.isEmpty()) {
+            selectNode(visible.get(0));
+        }
+    }
+
+    public boolean moveSelection(int delta) {
+        List<DirNodeNode> visible = visibleNodes();
+        if (visible.isEmpty()) {
+            return false;
+        }
+        DirNodeNode selected = tree.getSelectedNode();
+        int index = selected == null ? -1 : visible.indexOf(selected);
+        int next = index < 0 ? 0 : Math.max(0, Math.min(visible.size() - 1, index + delta));
+        if (next == index) {
+            return false;
+        }
+        selectNode(visible.get(next));
+        return true;
+    }
+
+    public boolean selectFirstVisible() {
+        List<DirNodeNode> visible = visibleNodes();
+        if (visible.isEmpty()) {
+            return false;
+        }
+        selectNode(visible.get(0));
+        return true;
+    }
+
+    public boolean selectLastVisible() {
+        List<DirNodeNode> visible = visibleNodes();
+        if (visible.isEmpty()) {
+            return false;
+        }
+        selectNode(visible.get(visible.size() - 1));
+        return true;
+    }
+
+    public boolean expandSelected() {
+        DirNodeNode selected = tree.getSelectedNode();
+        if (selected == null) {
+            return false;
+        }
+        if (!selected.isExpanded() && selected.getChildren().size > 0) {
+            selected.setExpanded(true);
+            tree.layout();
+            scrollToNode(selected);
+            return true;
+        }
+        if (selected.getChildren().size > 0) {
+            selectNode(selected.getChildren().first());
+            return true;
+        }
+        return false;
+    }
+
+    public boolean collapseSelected() {
+        DirNodeNode selected = tree.getSelectedNode();
+        if (selected == null) {
+            return false;
+        }
+        if (selected.isExpanded() && selected.getChildren().size > 0) {
+            selected.setExpanded(false);
+            tree.layout();
+            scrollToNode(selected);
+            return true;
+        }
+        DirNodeNode parent = selected.getParent();
+        if (parent != null) {
+            selectNode(parent);
+            return true;
+        }
+        return false;
+    }
+
+    private void selectNode(DirNodeNode node) {
+        expandAncestors(node);
+        tree.getSelection().set(node);
+        tree.layout();
+        scrollToNode(node);
+    }
+
+    private List<DirNodeNode> visibleNodes() {
+        List<DirNodeNode> visible = new ArrayList<>();
+        for (DirNodeNode rootNode : tree.getRootNodes()) {
+            collectVisible(visible, rootNode);
+        }
+        return visible;
+    }
+
+    private void collectVisible(List<DirNodeNode> out, DirNodeNode node) {
+        out.add(node);
+        if (node.isExpanded()) {
+            for (DirNodeNode child : node.getChildren()) {
+                collectVisible(out, child);
+            }
+        }
+    }
+
+    private void scrollToNode(DirNodeNode node) {
+        Actor actor = node.getActor();
+        if (actor != null) {
+            scroll.scrollTo(0f, actor.getY(), tree.getWidth(), actor.getHeight(), false, true);
         }
     }
 

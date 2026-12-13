@@ -191,6 +191,7 @@ O caminho também é editável na barra superior com botão **Abrir**.
 
 Barra superior: caminho do banco + **Abrir** + **Recarregar** + resumo global.
 Rodapé: diretório selecionado, contagem, mensagens/erros.
+Os divisores verticais entre as colunas são **arrastáveis** para redimensionar os painéis.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -213,6 +214,10 @@ Rodapé: diretório selecionado, contagem, mensagens/erros.
   (ancestral) é sintetizado a partir do caminho (`/run/media/usuario/HD/sub`).
 - Cada nó exibe `nome (totalCount)` onde `totalCount` agrega arquivos da subárvore.
 - Selecionar um nó carrega, na coluna 2, os arquivos **diretos** daquele `parent_dir`.
+- A árvore é derivada **exclusivamente** do banco: diretórios sem nenhum arquivo indexado
+  (pastas vazias, por exemplo) não existem em `files` e, portanto, não aparecem.
+- Teclado: `↑`/`↓` percorrem os nós visíveis; `←` recolhe (ou vai ao pai); `→` expande
+  (ou vai ao primeiro filho); `Enter` passa o foco para a coluna 2.
 - Expansão via ícones `+`/`-`; o nó raiz vem expandido.
 - **Fase 1:** árvore montada em memória (adequada a dezenas de milhares de diretórios).
   **Fase 2+:** carga *lazy* por nível e virtualização para bases gigantes.
@@ -223,6 +228,8 @@ Rodapé: diretório selecionado, contagem, mensagens/erros.
 - Linhas ordenáveis (clique no cabeçalho) — busca por `ORDER BY` parametrizado.
 - Paginação (padrão 200 linhas): `Anterior` / `Próxima`, com `1–200 de N`.
 - Seleção de linha atualiza a coluna 3. Multi-seleção (Shift/Ctrl) entra na Fase 3.
+- Teclado: `↑`/`↓` selecionam linhas; `←`/`→` (ou `PageUp`/`PageDown`) paginam;
+  `Home`/`End` vão ao primeiro/último; `Enter` passa o foco para a coluna 3.
 - Nome longo usa elipse; caminho completo aparece nos detalhes.
 
 ### 5.3 Coluna 3 — Detalhes
@@ -232,6 +239,7 @@ Rodapé: diretório selecionado, contagem, mensagens/erros.
   `duplicate_group`, `media_duration_sec`, `ai_label`, `ai_summary`, `ai_useless_score`,
   `review_status`, `notes`.
 - A partir da Fase 3: `review_status` (SelectBox) e `notes` (TextArea) editáveis com **Salvar**.
+- Teclado: `↑`/`↓` rolam os detalhes; `←` volta para a coluna 2; `Enter` retorna à coluna 1.
 
 ---
 
@@ -358,11 +366,19 @@ somente leitura, preservando hashes, categorias e resultados da IA.
 
 | Atalho | Ação |
 | :--- | :--- |
-| `F5` | Recarregar banco/árvore |
+| `↑` / `↓` | Navegam no painel com foco (diretórios, linhas de arquivos ou rolagem dos detalhes) |
+| `←` / `→` | Diretórios: recolher/expandir; Arquivos: página anterior/próxima; Detalhes: voltar/avançar de painel |
+| `Home` / `End` | Primeiro/último item do painel |
+| `PageUp` / `PageDown` | Página anterior/próxima (arquivos) ou rolagem (detalhes) |
+| `Enter` | Avança o foco: Diretórios → Arquivos → Detalhes → Diretórios |
+| `Enter` (campo do banco) | Abre o banco informado |
+| `F5` | Recarregar banco/árvore (Fase 5) |
 | `Ctrl+F` | Focar busca (Fase 2) |
 | `Ctrl+Enter` | Executar SQL na janela SQL (Fase 4) |
-| `Enter` | Salvar edição de detalhes (Fase 3) |
-| `Esc` | Fechar diálogo/janela |
+| `Esc` | Fechar diálogo/janela (Fases 3–4) |
+
+O foco inicial é o painel **Diretórios**, indicado pelo título destacado; clicar em um painel
+também move o foco para ele.
 
 ---
 

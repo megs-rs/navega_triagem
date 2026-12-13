@@ -33,6 +33,8 @@ Legenda: **✅ concluído** · **🧪 aguardando seu teste** · **🚧 em andame
 - [x] **Coluna 1 — Diretórios:** árvore derivada de `parent_dir`/`path`, com contagem agregada.
 - [x] **Coluna 2 — Arquivos:** tabela com nome, categoria, tamanho, status, label IA, score, duplicata; paginação de 200.
 - [x] **Coluna 3 — Detalhes:** todos os campos formatados (bytes, datas, hash, IA, revisão).
+- [x] Divisores **arrastáveis** entre as colunas, com faixa de arraste destacada.
+- [x] Navegação por **teclado** com foco visual e progressão `Enter`: Diretórios → Arquivos → Detalhes → Diretórios.
 - [x] Barra de resumo global no topo e rodapé com status/erros.
 - [x] Testes unitários: árvore de diretórios, DAO (stats/página/nulos), banco inexistente.
 - [x] Build e distribuição (`installDist`) OK.
@@ -62,7 +64,9 @@ NAVEGA_DB=/home/msilva/util/triagem/triagem_hd.db ./gradlew lwjgl3:run
 6. Os botões **< Anterior / Próxima >** paginam quando há mais de 200 arquivos.
 7. Expandir/recolher nós da árvore troca a listagem do diretório.
 8. Alterar o caminho e clicar **Abrir** carrega outro banco; caminho inválido mostra erro no rodapé.
-9. **Recarregar** reflete alterações feitas no banco por outro programa (ex.: o triador Python).
+9. Arrastar os divisores entre as colunas redimensiona os painéis.
+10. O foco começa em **Diretórios** (título destacado); `↑`/`↓` navegam, `←`/`→` recolhem/expandem e `Enter` passa para **Arquivos**; `↑`/`↓` selecionam, `Enter` vai para **Detalhes**; `Enter` volta a **Diretórios**.
+11. **Recarregar** reflete alterações feitas no banco por outro programa (ex.: o triador Python).
 
 ### Limitações conhecidas desta fase
 
@@ -70,6 +74,7 @@ NAVEGA_DB=/home/msilva/util/triagem/triagem_hd.db ./gradlew lwjgl3:run
 - Árvore montada em memória (ok para dezenas de milhares de diretórios; lazy loading na Fase 2+).
 - Sem filtros, ordenação por coluna ou multi-seleção ainda.
 - Coluna 2 lista os arquivos **diretos** da pasta selecionada (subárvore entra na Fase 2/3).
+- A árvore vem **somente do banco**: diretórios sem arquivos indexados (pastas vazias) não aparecem.
 
 ---
 
@@ -114,7 +119,7 @@ Objetivo: refinar a lista sem navegar pasta a pasta.
 
 - [ ] Modo somente leitura (toggle) e backup automático antes da 1ª escrita.
 - [ ] Exportar CSV do filtro atual.
-- [ ] Atalhos de teclado (`F5`, `Ctrl+F`, `Ctrl+Enter`, `Esc`).
+- [ ] Atalhos restantes (`F5`, `Ctrl+F`, `Ctrl+Enter`, `Esc`).
 - [ ] Ajustes de UX (padding, larguras, mensagens) e empacotamento final.
 
 **Aceite:** backup gerado antes de escrever; CSV exportado; atalhos funcionam; distribuição executa fora do Gradle.
@@ -131,6 +136,17 @@ Objetivo: refinar a lista sem navegar pasta a pasta.
 - `./gradlew build` e `./gradlew :core:test` passam.
 - Teste de fumaça: aplicação permaneceu aberta por 12s sem exceções (execução via `installDist`).
 
+### 2026-12-13 — UI: divisores e teclado
+
+- Painéis redimensionáveis com divisor de 8 px e destaque de foco no título.
+- Foco inicial em **Diretórios**; `Enter` percorre Diretórios → Arquivos → Detalhes → Diretórios.
+- Setas, `Home`/`End` e `PageUp`/`PageDown` implementados nos três painéis.
+- `Enter` no campo do banco abre o banco informado.
+- Caracteres de travessão, bullet e setas incluídos na geração da fonte.
+- `./gradlew :core:test :lwjgl3:installDist` OK; teste de fumaça de 10s sem exceções.
+
 ## Próximo passo
 
-Validar a Fase 1 pelo roteiro acima e então iniciar a **Fase 2 (filtros e ordenação)**.
+Validar a Fase 1 pelo roteiro acima (incluindo teclado e divisores) e então iniciar a
+**Fase 2 (filtros e ordenação)**. As pastas vazias de `COMPROVANTES` só apareceriam com uma
+augmentação opcional por leitura do filesystem, fora do escopo DB-only atual.

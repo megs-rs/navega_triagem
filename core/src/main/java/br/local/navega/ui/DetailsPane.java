@@ -2,6 +2,7 @@ package br.local.navega.ui;
 
 import br.local.navega.model.FileRecord;
 import br.local.navega.util.FormatUtil;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -9,17 +10,19 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 
 public final class DetailsPane extends Table {
     private final Skin skin;
+    private final Label title;
     private final Table content = new Table();
+    private final ScrollPane scroll;
 
     public DetailsPane(Skin skin) {
         this.skin = skin;
         setBackground(skin.getDrawable("panel-bg"));
 
-        Label title = new Label("Detalhes", skin, "title");
+        title = new Label("Detalhes", skin, "title");
         add(title).left().pad(10f, 12f, 6f, 12f).row();
 
         content.top().left();
-        ScrollPane scroll = new ScrollPane(content, skin);
+        scroll = new ScrollPane(content, skin);
         scroll.setFadeScrollBars(false);
         scroll.setScrollingDisabled(true, false);
         add(scroll).grow().pad(0f, 4f, 4f, 4f);
@@ -27,11 +30,21 @@ public final class DetailsPane extends Table {
         show(null);
     }
 
+    public void setFocused(boolean focused) {
+        title.setStyle(skin.get(focused ? "title-focus" : "title", Label.LabelStyle.class));
+    }
+
+    public void scrollBy(float delta) {
+        float y = MathUtils.clamp(scroll.getScrollY() + delta, 0f, scroll.getMaxY());
+        scroll.setScrollY(y);
+    }
+
     public void show(FileRecord record) {
         content.clearChildren();
         if (record == null) {
             content.add(new Label("Selecione um arquivo para ver os detalhes.", skin, "dim"))
                 .left().pad(16f).row();
+            scroll.setScrollY(0f);
             return;
         }
         addField("id", Long.toString(record.id()));
@@ -55,6 +68,7 @@ public final class DetailsPane extends Table {
         addWrapped("ai_summary", FormatUtil.orDash(record.aiSummary()));
         addField("review_status", FormatUtil.orDash(record.reviewStatus()));
         addWrapped("notes", FormatUtil.orDash(record.notes()));
+        scroll.setScrollY(0f);
     }
 
     private void addField(String key, String value) {
