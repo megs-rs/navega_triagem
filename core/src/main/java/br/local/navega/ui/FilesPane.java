@@ -26,6 +26,7 @@ public final class FilesPane extends Table {
     private final Skin skin;
     private final Label title;
     private final Consumer<FileRecord> onSelect;
+    private final Consumer<FileRecord> onOpen;
     private final Runnable prevAction;
     private final Runnable nextAction;
     private final Table rows = new Table();
@@ -39,9 +40,11 @@ public final class FilesPane extends Table {
     private int selectedIndex = -1;
     private boolean focused;
 
-    public FilesPane(Skin skin, Consumer<FileRecord> onSelect, Runnable onPrev, Runnable onNext) {
+    public FilesPane(Skin skin, Consumer<FileRecord> onSelect, Consumer<FileRecord> onOpen,
+                     Runnable onPrev, Runnable onNext) {
         this.skin = skin;
         this.onSelect = onSelect;
+        this.onOpen = onOpen;
         this.prevAction = onPrev;
         this.nextAction = onNext;
         setBackground(skin.getDrawable("panel-bg"));
@@ -161,6 +164,14 @@ public final class FilesPane extends Table {
         return true;
     }
 
+    public boolean openSelected() {
+        if (selectedIndex < 0 || selectedIndex >= entries.size()) {
+            return false;
+        }
+        onOpen.accept(entries.get(selectedIndex).record());
+        return true;
+    }
+
     public boolean moveSelection(int delta) {
         if (entries.isEmpty()) {
             return false;
@@ -224,6 +235,9 @@ public final class FilesPane extends Table {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 selectIndex(index);
+                if (getTapCount() == 2) {
+                    onOpen.accept(record);
+                }
             }
         });
         return row;

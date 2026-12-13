@@ -11,6 +11,7 @@ import br.local.navega.model.DirNode;
 import br.local.navega.model.DirectoryTreeBuilder;
 import br.local.navega.model.FileRecord;
 import br.local.navega.util.FormatUtil;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -25,8 +26,14 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
+import java.awt.Desktop;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class MainView {
     private static final int PAGE = AppConfig.PAGE_SIZE;
@@ -110,6 +117,7 @@ public final class MainView {
         filesPane = new FilesPane(
             skin,
             this::showDetails,
+            this::openFile,
             () -> loadPage(offset - PAGE),
             () -> loadPage(offset + PAGE)
         );
@@ -129,7 +137,7 @@ public final class MainView {
         Table bottom = new Table(skin);
         bottom.setBackground(skin.getDrawable("top-bg"));
         bottom.pad(5f, 12f, 5f, 12f);
-        status = new Label("Pronto. Setas navegam; Enter passa de painel.", skin, "small");
+        status = new Label("Pronto. Setas navegam; duplo clique ou Enter abre o arquivo.", skin, "small");
         status.setColor(STATUS_NORMAL);
         bottom.add(status).left().expandX();
         root.add(bottom).growX();
@@ -233,6 +241,51 @@ public final class MainView {
         detailsPane.show(record);
     }
 
+    private void openFile(FileRecord record) {
+        if (record == null) {
+            return;
+        }
+        String pathText = record.path();
+        if (pathText == null || pathText.isBlank()) {
+            setStatus("Arquivo sem caminho registrado.", true);
+            return;
+        }
+        Path path = Paths.get(pathText);
+        if (!Files.exists(path)) {
+            setStatus("Arquivo não encontrado: " + pathText, true);
+            return;
+        }
+        try {
+            openWithSystem(path);
+            setStatus("Abrindo: " + pathText, false);
+        } catch (Exception error) {
+            setStatus("Falha ao abrir arquivo: " + rootMessage(error), true);
+        }
+    }
+
+    private static void openWithSystem(Path path) throws IOException {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        if (os.contains("linux")) {
+            try {
+                new ProcessBuilder("xdg-open", path.toString())
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+                return;
+            } catch (IOException ignored) {
+                // sem xdg-open: tenta java.awt.Desktop
+            }
+        }
+        if (Desktop.isDesktopSupported()) {
+            Desktop desktop = Desktop.getDesktop();
+            if (desktop.isSupported(Desktop.Action.OPEN)) {
+                desktop.open(path.toFile());
+                return;
+            }
+        }
+        throw new IOException("abertura automática não suportada neste sistema");
+    }
+
     private void addFocusOnClick(Actor actor, Pane pane) {
         actor.addCaptureListener(new InputListener() {
             @Override
@@ -249,12 +302,43 @@ public final class MainView {
         root.addListener(new InputListener() {
             @Override
             public boolean keyDown(InputEvent event, int keycode) {
+                if (keycode == Input.Keys.TAB) {
+                    if (stage.getKeyboardFocus() == dbField) {
+                        requestFocus(isShiftPressed() ? Pane.DETAILS : Pane.DIRS);
+                    } else if (isShiftPressed()) {
+                        focusPrevPane();
+                    } else {
+                        focusNextPane();
+                    }
+                    return true;
+                }
                 if (stage.getKeyboardFocus() == dbField) {
                     return false;
                 }
                 return handleKey(keycode);
             }
         });
+    }
+
+    private void focusNextPane() {
+        switch (focusedPane) {
+            case DIRS -> requestFocus(Pane.FILES);
+            case FILES -> requestFocus(Pane.DETAILS);
+            case DETAILS -> requestFocus(Pane.DIRS);
+        }
+    }
+
+    private void focusPrevPane() {
+        switch (focusedPane) {
+            case DIRS -> requestFocus(Pane.DETAILS);
+            case FILES -> requestFocus(Pane.DIRS);
+            case DETAILS -> requestFocus(Pane.FILES);
+        }
+    }
+
+    private static boolean isShiftPressed() {
+        return Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)
+            || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT);
     }
 
     private void requestFocus(Pane pane) {
@@ -304,7 +388,7 @@ public final class MainView {
                     case Input.Keys.HOME -> filesPane.selectFirst();
                     case Input.Keys.END -> filesPane.selectLast();
                     case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> {
-                        requestFocus(Pane.DETAILS);
+                        filesPane.openSelected();
                         return true;
                     }
                     default -> {

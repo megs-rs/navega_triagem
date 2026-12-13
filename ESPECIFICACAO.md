@@ -227,9 +227,10 @@ Os divisores verticais entre as colunas são **arrastáveis** para redimensionar
 - Cabeçalho fixo com colunas: `Nome`, `Categoria`, `Tamanho`, `Status`, `IA Label`, `Score`, `Dup`.
 - Linhas ordenáveis (clique no cabeçalho) — busca por `ORDER BY` parametrizado.
 - Paginação (padrão 200 linhas): `Anterior` / `Próxima`, com `1–200 de N`.
-- Seleção de linha atualiza a coluna 3. Multi-seleção (Shift/Ctrl) entra na Fase 3.
+- Seleção de linha atualiza a coluna 3; **duplo clique** abre o arquivo no aplicativo padrão.
+  Multi-seleção (Shift/Ctrl) entra na Fase 3.
 - Teclado: `↑`/`↓` selecionam linhas; `←`/`→` (ou `PageUp`/`PageDown`) paginam;
-  `Home`/`End` vão ao primeiro/último; `Enter` passa o foco para a coluna 3.
+  `Home`/`End` vão ao primeiro/último; `Enter` abre o arquivo selecionado, mantendo o foco na coluna 2.
 - Nome longo usa elipse; caminho completo aparece nos detalhes.
 
 ### 5.3 Coluna 3 — Detalhes
@@ -370,7 +371,11 @@ somente leitura, preservando hashes, categorias e resultados da IA.
 | `←` / `→` | Diretórios: recolher/expandir; Arquivos: página anterior/próxima; Detalhes: voltar/avançar de painel |
 | `Home` / `End` | Primeiro/último item do painel |
 | `PageUp` / `PageDown` | Página anterior/próxima (arquivos) ou rolagem (detalhes) |
-| `Enter` | Avança o foco: Diretórios → Arquivos → Detalhes → Diretórios |
+| `Tab` | Próximo painel: Diretórios → Arquivos → Detalhes → Diretórios |
+| `Shift+Tab` | Painel anterior: Diretórios → Detalhes → Arquivos → Diretórios |
+| `Enter` (Diretórios) | Passa o foco para Arquivos |
+| `Enter` / duplo clique (Arquivos) | Abre o arquivo selecionado no aplicativo padrão |
+| `Enter` (Detalhes) | Volta o foco para Diretórios |
 | `Enter` (campo do banco) | Abre o banco informado |
 | `F5` | Recarregar banco/árvore (Fase 5) |
 | `Ctrl+F` | Focar busca (Fase 2) |
@@ -378,7 +383,7 @@ somente leitura, preservando hashes, categorias e resultados da IA.
 | `Esc` | Fechar diálogo/janela (Fases 3–4) |
 
 O foco inicial é o painel **Diretórios**, indicado pelo título destacado; clicar em um painel
-também move o foco para ele.
+também move o foco para ele. `Tab` e `Shift+Tab` percorrem os painéis em qualquer ordem.
 
 ---
 

@@ -34,7 +34,9 @@ Legenda: **✅ concluído** · **🧪 aguardando seu teste** · **🚧 em andame
 - [x] **Coluna 2 — Arquivos:** tabela com nome, categoria, tamanho, status, label IA, score, duplicata; paginação de 200.
 - [x] **Coluna 3 — Detalhes:** todos os campos formatados (bytes, datas, hash, IA, revisão).
 - [x] Divisores **arrastáveis** entre as colunas, com faixa de arraste destacada.
-- [x] Navegação por **teclado** com foco visual e progressão `Enter`: Diretórios → Arquivos → Detalhes → Diretórios.
+- [x] Navegação por **teclado** com foco visual e progressão `Enter`: Diretórios → Arquivos; em Detalhes, volta a Diretórios.
+- [x] Alternância de foco entre painéis com `Tab` / `Shift+Tab`.
+- [x] Abertura do arquivo selecionado por **duplo clique** ou `Enter` no aplicativo padrão do sistema.
 - [x] Barra de resumo global no topo e rodapé com status/erros.
 - [x] Testes unitários: árvore de diretórios, DAO (stats/página/nulos), banco inexistente.
 - [x] Build e distribuição (`installDist`) OK.
@@ -60,12 +62,12 @@ NAVEGA_DB=/home/msilva/util/triagem/triagem_hd.db ./gradlew lwjgl3:run
 2. O caminho do banco aparece na barra superior; o rodapé mostra **“Banco aberto: …”**.
 3. A coluna **Diretórios** exibe a árvore; uma pasta com arquivos já vem selecionada.
 4. A coluna **Arquivos** lista os arquivos da pasta (ordenados por tamanho desc).
-5. Clicar num arquivo preenche a coluna **Detalhes** (path, tamanho, datas, sha256, IA, status…).
+5. Clicar num arquivo preenche a coluna **Detalhes**; **duplo clique** ou `Enter` na coluna **Arquivos** abre o arquivo no aplicativo padrão.
 6. Os botões **< Anterior / Próxima >** paginam quando há mais de 200 arquivos.
 7. Expandir/recolher nós da árvore troca a listagem do diretório.
 8. Alterar o caminho e clicar **Abrir** carrega outro banco; caminho inválido mostra erro no rodapé.
 9. Arrastar os divisores entre as colunas redimensiona os painéis.
-10. O foco começa em **Diretórios** (título destacado); `↑`/`↓` navegam, `←`/`→` recolhem/expandem e `Enter` passa para **Arquivos**; `↑`/`↓` selecionam, `Enter` vai para **Detalhes**; `Enter` volta a **Diretórios**.
+10. O foco começa em **Diretórios** (título destacado); `Tab`/`Shift+Tab` alternam os painéis; `↑`/`↓` navegam, `←`/`→` recolhem/expandem e `Enter` passa para **Arquivos**; `↑`/`↓` selecionam; `Enter` (ou duplo clique) abre o arquivo; em **Detalhes**, `Enter` volta a **Diretórios**.
 11. **Recarregar** reflete alterações feitas no banco por outro programa (ex.: o triador Python).
 
 ### Limitações conhecidas desta fase
@@ -144,6 +146,18 @@ Objetivo: refinar a lista sem navegar pasta a pasta.
 - `Enter` no campo do banco abre o banco informado.
 - Caracteres de travessão, bullet e setas incluídos na geração da fonte.
 - `./gradlew :core:test :lwjgl3:installDist` OK; teste de fumaça de 10s sem exceções.
+
+### 2026-12-13 — Abertura de arquivos
+
+- **Duplo clique** e `Enter` na lista abrem o arquivo selecionado no aplicativo padrão
+  (`xdg-open`, com fallback para `java.awt.Desktop`).
+- `Enter` em Arquivos não troca mais o foco para Detalhes; o foco permanece na lista.
+- Arquivo ausente ou falha de abertura geram mensagem no rodapé.
+
+### 2026-12-13 — Tab entre painéis
+
+- `Tab` avança e `Shift+Tab` retrocede o foco entre Diretórios, Arquivos e Detalhes.
+- No campo do banco, `Tab` leva a Diretórios e `Shift+Tab` leva a Detalhes.
 
 ## Próximo passo
 

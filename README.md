@@ -22,9 +22,11 @@ arquivos indexados (pastas vazias) não aparecem.
 ## Teclado
 
 - O foco começa no painel **Diretórios** (título destacado); clicar em um painel move o foco.
+- `Tab`/`Shift+Tab` alternam o foco entre Diretórios, Arquivos e Detalhes.
 - `↑`/`↓` navegam no painel; `←`/`→` recolhem/expandem (diretórios) ou paginam (arquivos).
 - `Home`/`End` vão ao primeiro/último item; `PageUp`/`PageDown` paginam ou rolam os detalhes.
-- **`Enter`** avança o foco: Diretórios → Arquivos → Detalhes → Diretórios.
+- **`Enter`** em Diretórios passa o foco para Arquivos; em Arquivos (ou **duplo clique**)
+  abre o arquivo selecionado no aplicativo padrão; em Detalhes volta para Diretórios.
 - No campo do banco, **`Enter`** abre o banco informado.
 
 ## Requisitos
