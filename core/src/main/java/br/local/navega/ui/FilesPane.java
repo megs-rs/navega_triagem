@@ -1,6 +1,7 @@
 package br.local.navega.ui;
 
 import br.local.navega.model.FileRecord;
+import br.local.navega.model.SortColumn;
 import br.local.navega.util.FormatUtil;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -12,7 +13,9 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public final class FilesPane extends Table {
@@ -22,11 +25,13 @@ public final class FilesPane extends Table {
     private static final float W_LABEL = 140f;
     private static final float W_SCORE = 60f;
     private static final float W_DUP = 55f;
+    private static final String DEFAULT_EMPTY = "Nenhum arquivo neste diretório.";
 
     private final Skin skin;
     private final Label title;
     private final Consumer<FileRecord> onSelect;
     private final Consumer<FileRecord> onOpen;
+    private final Consumer<SortColumn> onSort;
     private final Runnable prevAction;
     private final Runnable nextAction;
     private final Table rows = new Table();
@@ -36,15 +41,18 @@ public final class FilesPane extends Table {
     private final TextButton prev;
     private final TextButton next;
     private final List<RowEntry> entries = new ArrayList<>();
+    private final Map<SortColumn, Label> headerLabels = new EnumMap<>(SortColumn.class);
+    private String emptyMessage = DEFAULT_EMPTY;
     private Table selectedRow;
     private int selectedIndex = -1;
     private boolean focused;
 
     public FilesPane(Skin skin, Consumer<FileRecord> onSelect, Consumer<FileRecord> onOpen,
-                     Runnable onPrev, Runnable onNext) {
+                     Consumer<SortColumn> onSort, Runnable onPrev, Runnable onNext) {
         this.skin = skin;
         this.onSelect = onSelect;
         this.onOpen = onOpen;
+        this.onSort = onSort;
         this.prevAction = onPrev;
         this.nextAction = onNext;
         setBackground(skin.getDrawable("panel-bg"));
@@ -56,13 +64,13 @@ public final class FilesPane extends Table {
 
         Table header = new Table(skin);
         header.setBackground(skin.getDrawable("header-bg"));
-        header.add(new Label("Nome", skin, "small")).left().expandX().fillX().pad(3f, 6f, 3f, 6f);
-        header.add(new Label("Categoria", skin, "small")).width(W_CATEGORY).pad(3f);
-        header.add(new Label("Tamanho", skin, "small")).width(W_SIZE).pad(3f);
-        header.add(new Label("Status", skin, "small")).width(W_STATUS).pad(3f);
-        header.add(new Label("IA Label", skin, "small")).width(W_LABEL).pad(3f);
-        header.add(new Label("Score", skin, "small")).width(W_SCORE).pad(3f);
-        header.add(new Label("Dup", skin, "small")).width(W_DUP).pad(3f);
+        addHeader(header, SortColumn.NAME, 0f, true);
+        addHeader(header, SortColumn.CATEGORY, W_CATEGORY, false);
+        addHeader(header, SortColumn.SIZE, W_SIZE, false);
+        addHeader(header, SortColumn.STATUS, W_STATUS, false);
+        addHeader(header, SortColumn.AI_LABEL, W_LABEL, false);
+        addHeader(header, SortColumn.SCORE, W_SCORE, false);
+        addHeader(header, SortColumn.DUPLICATE, W_DUP, false);
         add(header).growX().pad(0f, 4f, 0f, 4f).row();
 
         rows.top();
@@ -106,7 +114,7 @@ public final class FilesPane extends Table {
             rows.add(row).growX().padBottom(1f).row();
         }
         if (page.isEmpty()) {
-            rows.add(new Label("Nenhum arquivo neste diretório.", skin, "dim")).pad(20f).row();
+            rows.add(new Label(emptyMessage, skin, "dim")).pad(20f).row();
         }
 
         info.setText(total + " arquivo(s)");
@@ -123,6 +131,20 @@ public final class FilesPane extends Table {
 
     public void setLoading(String message) {
         info.setText(message);
+    }
+
+    public void setEmptyMessage(String message) {
+        emptyMessage = message == null || message.isBlank() ? DEFAULT_EMPTY : message;
+    }
+
+    public void setSortState(SortColumn active, boolean ascending) {
+        for (Map.Entry<SortColumn, Label> entry : headerLabels.entrySet()) {
+            String title = headerTitle(entry.getKey());
+            if (entry.getKey() == active) {
+                title += ascending ? " ↑" : " ↓";
+            }
+            entry.getValue().setText(title);
+        }
     }
 
     public void clear() {
@@ -215,6 +237,44 @@ public final class FilesPane extends Table {
 
     private void scrollToRow(Table row) {
         scroll.scrollTo(0f, row.getY(), rows.getWidth(), row.getHeight(), false, true);
+    }
+
+    private void addHeader(Table header, SortColumn column, float width, boolean expand) {
+        Label label = new Label(headerTitle(column), skin, "small");
+        label.setAlignment(switch (column) {
+            case SIZE, SCORE -> Align.right;
+            case DUPLICATE -> Align.center;
+            default -> Align.left;
+        });
+        headerLabels.put(column, label);
+
+        Table box = new Table(skin);
+        box.setBackground(skin.getDrawable("header-bg"));
+        box.add(label).growX().pad(3f, 6f, 3f, 6f);
+        box.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                onSort.accept(column);
+            }
+        });
+
+        if (expand) {
+            header.add(box).growX().fillX();
+        } else {
+            header.add(box).width(width);
+        }
+    }
+
+    private static String headerTitle(SortColumn column) {
+        return switch (column) {
+            case NAME -> "Nome";
+            case CATEGORY -> "Categoria";
+            case SIZE -> "Tamanho";
+            case STATUS -> "Status";
+            case AI_LABEL -> "IA Label";
+            case SCORE -> "Score";
+            case DUPLICATE -> "Dup";
+        };
     }
 
     private Table buildRow(FileRecord record, int index) {

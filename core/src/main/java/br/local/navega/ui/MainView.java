@@ -9,7 +9,9 @@ import br.local.navega.db.Stats;
 import br.local.navega.model.DirAgg;
 import br.local.navega.model.DirNode;
 import br.local.navega.model.DirectoryTreeBuilder;
+import br.local.navega.model.FileFilter;
 import br.local.navega.model.FileRecord;
+import br.local.navega.model.SortColumn;
 import br.local.navega.util.FormatUtil;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -52,12 +54,16 @@ public final class MainView {
     private final DirectoryPane directoryPane;
     private final FilesPane filesPane;
     private final DetailsPane detailsPane;
+    private final FilterBar filterBar;
 
     private Database db;
     private FileDao fileDao;
     private DirectoryDao directoryDao;
     private String dbPath;
     private DirNode selectedDir;
+    private FileFilter currentFilter = FileFilter.NONE;
+    private SortColumn sortColumn = SortColumn.SIZE;
+    private boolean sortAscending;
     private int offset;
     private long queryToken;
     private Pane focusedPane = Pane.DIRS;
@@ -113,14 +119,19 @@ public final class MainView {
         top.add(summary).expandX().right();
         root.add(top).growX().row();
 
+        filterBar = new FilterBar(skin, this::applyFilter, this::clearFilters);
+        root.add(filterBar).growX().row();
+
         directoryPane = new DirectoryPane(skin);
         filesPane = new FilesPane(
             skin,
             this::showDetails,
             this::openFile,
+            this::sortBy,
             () -> loadPage(offset - PAGE),
             () -> loadPage(offset + PAGE)
         );
+        filesPane.setSortState(sortColumn, sortAscending);
         detailsPane = new DetailsPane(skin);
 
         SplitPane inner = new SplitPane(filesPane, detailsPane, false, skin);
@@ -137,7 +148,7 @@ public final class MainView {
         Table bottom = new Table(skin);
         bottom.setBackground(skin.getDrawable("top-bg"));
         bottom.pad(5f, 12f, 5f, 12f);
-        status = new Label("Pronto. Setas navegam; duplo clique ou Enter abre o arquivo.", skin, "small");
+        status = new Label("Pronto. Filtros acima; setas navegam; duplo clique ou Enter abre o arquivo.", skin, "small");
         status.setColor(STATUS_NORMAL);
         bottom.add(status).left().expandX();
         root.add(bottom).growX();
@@ -162,6 +173,11 @@ public final class MainView {
         directoryPane.clear();
         filesPane.clear();
         detailsPane.show(null);
+        filterBar.resetControls();
+        currentFilter = FileFilter.NONE;
+        sortColumn = SortColumn.SIZE;
+        sortAscending = false;
+        filesPane.setSortState(sortColumn, sortAscending);
         selectedDir = null;
         offset = 0;
         queryToken++;
@@ -172,9 +188,13 @@ public final class MainView {
             FileDao fdao = new FileDao(database);
             DirectoryDao ddao = new DirectoryDao(database);
             Stats stats = fdao.stats();
+            List<String> categories = fdao.distinctCategories();
+            List<String> statuses = fdao.distinctReviewStatuses();
+            List<String> labels = fdao.distinctAiLabels();
             List<DirAgg> dirs = ddao.allParentDirs();
             DirNode tree = DirectoryTreeBuilder.build(dirs);
-            return new Snapshot(database, fdao, ddao, stats, tree, database.path());
+            return new Snapshot(database, fdao, ddao, stats, tree, database.path(),
+                categories, statuses, labels);
         }, this::onDatabaseLoaded, error -> setStatus("Falha ao abrir banco: " + rootMessage(error), true));
     }
 
@@ -188,6 +208,7 @@ public final class MainView {
         dbPath = snapshot.path();
         dbField.setText(dbPath);
 
+        filterBar.setOptions(snapshot.categories(), snapshot.statuses(), snapshot.labels());
         Stats stats = snapshot.stats();
         summary.setText(stats.totalFiles() + " arquivo(s) • "
             + FormatUtil.bytes(stats.totalBytes()) + " • "
@@ -213,14 +234,21 @@ public final class MainView {
         }
         final DirNode dir = selectedDir;
         final FileDao dao = fileDao;
+        final FileFilter filter = currentFilter;
+        final String parentDir = filterBar.scopeToDirectory() || !filter.active() ? dir.path() : null;
+        final SortColumn sort = sortColumn;
+        final boolean ascending = sortAscending;
         final int pageOffset = Math.max(0, requestedOffset);
         final int limit = PAGE;
         final long token = ++queryToken;
 
         filesPane.setLoading("Carregando...");
+        filesPane.setEmptyMessage(parentDir == null
+            ? "Nenhum arquivo encontrado."
+            : filter.active() ? "Nenhum arquivo corresponde aos filtros." : "Nenhum arquivo neste diretório.");
         dbExecutor.run(() -> {
-            long total = dao.countByParent(dir.path());
-            List<FileRecord> records = dao.pageByParent(dir.path(), limit, pageOffset);
+            long total = dao.count(filter, parentDir);
+            List<FileRecord> records = dao.page(filter, parentDir, sort, ascending, limit, pageOffset);
             return new Page(total, records, pageOffset);
         }, page -> {
             if (token != queryToken) {
@@ -228,13 +256,41 @@ public final class MainView {
             }
             offset = page.offset();
             filesPane.showPage(page.records(), page.total(), page.offset());
-            setStatus("Diretório: " + dir.path() + " — " + page.total() + " arquivo(s)", false);
+            String scope = parentDir == null ? "todos os diretórios" : dir.path();
+            setStatus("Lista: " + scope + " — " + page.total() + " arquivo(s)"
+                + (filter.active() ? " • filtro ativo" : ""), false);
         }, error -> {
             if (token != queryToken) {
                 return;
             }
             setStatus("Falha ao listar arquivos: " + rootMessage(error), true);
         });
+    }
+
+    private void applyFilter(FileFilter filter) {
+        currentFilter = filter == null ? FileFilter.NONE : filter;
+        offset = 0;
+        loadPage(0);
+    }
+
+    private void clearFilters() {
+        currentFilter = FileFilter.NONE;
+        offset = 0;
+        loadPage(0);
+    }
+
+    private void sortBy(SortColumn column) {
+        if (column == null) {
+            return;
+        }
+        if (column == sortColumn) {
+            sortAscending = !sortAscending;
+        } else {
+            sortColumn = column;
+            sortAscending = column.defaultAscending();
+        }
+        filesPane.setSortState(sortColumn, sortAscending);
+        loadPage(0);
     }
 
     private void showDetails(FileRecord record) {
@@ -312,12 +368,17 @@ public final class MainView {
                     }
                     return true;
                 }
-                if (stage.getKeyboardFocus() == dbField) {
+                if (!isPaneFocused()) {
                     return false;
                 }
                 return handleKey(keycode);
             }
         });
+    }
+
+    private boolean isPaneFocused() {
+        Actor focus = stage.getKeyboardFocus();
+        return focus == directoryPane || focus == filesPane || focus == detailsPane;
     }
 
     private void focusNextPane() {
@@ -460,7 +521,10 @@ public final class MainView {
         DirectoryDao directoryDao,
         Stats stats,
         DirNode tree,
-        String path
+        String path,
+        List<String> categories,
+        List<String> statuses,
+        List<String> labels
     ) {
     }
 

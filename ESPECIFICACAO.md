@@ -225,7 +225,7 @@ Os divisores verticais entre as colunas são **arrastáveis** para redimensionar
 ### 5.2 Coluna 2 — Arquivos
 
 - Cabeçalho fixo com colunas: `Nome`, `Categoria`, `Tamanho`, `Status`, `IA Label`, `Score`, `Dup`.
-- Linhas ordenáveis (clique no cabeçalho) — busca por `ORDER BY` parametrizado.
+- Linhas ordenáveis (clique no cabeçalho, com indicador `↑`/`↓`) — `ORDER BY` parametrizado.
 - Paginação (padrão 200 linhas): `Anterior` / `Próxima`, com `1–200 de N`.
 - Seleção de linha atualiza a coluna 3; **duplo clique** abre o arquivo no aplicativo padrão.
   Multi-seleção (Shift/Ctrl) entra na Fase 3.
@@ -246,7 +246,7 @@ Os divisores verticais entre as colunas são **arrastáveis** para redimensionar
 
 ## 6. Filtros
 
-Painel de filtros (Fase 2) com os critérios abaixo, combinados por `AND`:
+Barra de filtros (Fase 2), acima das três colunas, com os critérios abaixo, combinados por `AND`:
 
 | Filtro | Controle | SQL |
 | :--- | :--- | :--- |
@@ -258,9 +258,10 @@ Painel de filtros (Fase 2) com os critérios abaixo, combinados por `AND`:
 | Tamanho mínimo | Campo MB | `size_bytes >= ?` |
 | Busca | TextField | `(filename LIKE ? OR path LIKE ?)` |
 
-- Sempre **prepared statements**; nenhuma concatenação de valores.
+- Sempre **prepared statements**; nenhuma concatenação de valores; `LIKE` com escape de `%`, `_` e `\`.
 - O mesmo `WHERE` é reutilizado pelos escopos de lote (seção 7) e pela contagem total.
-- O diretório selecionado pode ser combinado com o filtro (interseção).
+- **Só nesta pasta** combina o filtro com o diretório selecionado; desmarcado, o filtro é global.
+  Sem filtros ativos, a lista permanece restrita ao diretório selecionado.
 
 ---
 

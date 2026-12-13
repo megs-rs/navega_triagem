@@ -1,7 +1,9 @@
 package br.local.navega.db;
 
 import br.local.navega.model.DirAgg;
+import br.local.navega.model.FileFilter;
 import br.local.navega.model.FileRecord;
+import br.local.navega.model.SortColumn;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,6 +16,7 @@ import java.sql.Statement;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FileDaoTest {
@@ -60,6 +63,61 @@ class FileDaoTest {
             assertEquals("/data/a", first.parentDir());
             assertEquals(2, first.fileCount());
             assertEquals(1500, first.sizeBytes());
+        }
+    }
+
+    @Test
+    void filtersSortsPaginatesAndListsDistinctValues() throws Exception {
+        Path dbFile = createSchema("triagem-filters.db");
+        insert(dbFile, "/data/a/alpha.pdf", "/data/a", "alpha.pdf", ".pdf", "document",
+            1000, "sha-1", 0, "manual", "Resumo alpha", 10, "pending", null, null);
+        insert(dbFile, "/data/a/beta.txt", "/data/a", "beta.txt", ".txt", "document",
+            500, "sha-2", 1, null, null, null, "candidate_delete", null, "abc123");
+        insert(dbFile, "/data/b/pic.jpg", "/data/b", "pic.jpg", ".jpg", "image",
+            2000, null, 0, "foto", "Resumo pic", 90, "pending", 12.5, null);
+        insert(dbFile, "/data/b/other.jpg", "/data/b", "other.jpg", ".jpg", "image",
+            3000, "sha-3", 1, "foto", null, 20, "keep", null, "def456");
+        insert(dbFile, "/data/c/report_100%.txt", "/data/c", "report_100%.txt", ".txt", "document",
+            100, null, 0, "nota", null, 5, "pending", null, null);
+
+        try (Database database = new Database(dbFile.toString())) {
+            FileDao dao = new FileDao(database);
+
+            assertEquals(5, dao.count(FileFilter.NONE, null));
+            assertEquals(2, dao.count(new FileFilter("image", null, null, null, null, null, null), null));
+            assertEquals(1, dao.count(new FileFilter("image", null, null, true, null, null, null), null));
+            assertEquals(3, dao.count(new FileFilter(null, null, null, false, null, null, null), null));
+            assertEquals(3, dao.count(new FileFilter(null, "pending", null, null, null, null, null), null));
+            assertEquals(2, dao.count(new FileFilter(null, null, "foto", null, null, null, null), null));
+            assertEquals(2, dao.count(new FileFilter(null, null, null, true, null, null, null), null));
+            assertEquals(2, dao.count(new FileFilter(null, null, null, null, 20, null, null), null));
+            assertEquals(2, dao.count(new FileFilter(null, null, null, null, null, 1500L, null), null));
+            assertEquals(1, dao.count(new FileFilter(null, null, null, null, null, null, "100%"), null));
+            assertEquals(1, dao.count(new FileFilter(null, null, null, null, null, null, "%"), null));
+            assertEquals(1, dao.count(new FileFilter(null, null, null, null, null, null, "100%"), "/data/c"));
+            assertEquals(0, dao.count(new FileFilter("image", null, null, null, null, null, null), "/data/a"));
+            assertEquals(2, dao.count(new FileFilter("image", null, null, null, null, null, null), "/data/b"));
+
+            List<FileRecord> bySize = dao.page(FileFilter.NONE, null, SortColumn.SIZE, false, 10, 0);
+            assertEquals(
+                List.of("other.jpg", "pic.jpg", "alpha.pdf", "beta.txt", "report_100%.txt"),
+                bySize.stream().map(FileRecord::filename).toList()
+            );
+
+            List<FileRecord> byName = dao.page(
+                new FileFilter("image", null, null, null, null, null, null),
+                null, SortColumn.NAME, true, 10, 0
+            );
+            assertEquals(List.of("other.jpg", "pic.jpg"), byName.stream().map(FileRecord::filename).toList());
+
+            List<FileRecord> page = dao.page(FileFilter.NONE, null, SortColumn.SIZE, false, 2, 2);
+            assertEquals(List.of("alpha.pdf", "beta.txt"), page.stream().map(FileRecord::filename).toList());
+
+            assertEquals(List.of("document", "image"), dao.distinctCategories());
+            assertEquals(List.of("candidate_delete", "keep", "pending"), dao.distinctReviewStatuses());
+            assertEquals(List.of("foto", "manual", "nota"), dao.distinctAiLabels());
+
+            assertFalse(new FileFilter(" ", "", "  ", null, 0, 0L, "  ").active());
         }
     }
 

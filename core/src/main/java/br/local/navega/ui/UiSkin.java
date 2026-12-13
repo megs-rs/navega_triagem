@@ -7,9 +7,13 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.scenes.scene2d.ui.CheckBox;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.List;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
+import com.badlogic.gdx.scenes.scene2d.ui.SelectBox;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.SplitPane;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
@@ -18,7 +22,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 
 public final class UiSkin {
-    private static final String EXTRA_CHARS = "–—•↑↓←→";
+    private static final String EXTRA_CHARS = "–—•↑↓←→≥";
 
     private UiSkin() {
     }
@@ -107,6 +111,56 @@ public final class UiSkin {
         fieldStyle.selection = rowSelected;
         fieldStyle.messageFontColor = new Color(0.50f, 0.55f, 0.62f, 1f);
         skin.add("default", fieldStyle);
+
+        List.ListStyle listStyle = new List.ListStyle();
+        listStyle.font = font;
+        listStyle.fontColorSelected = Color.WHITE;
+        listStyle.fontColorUnselected = new Color(0.90f, 0.92f, 0.96f, 1f);
+        listStyle.selection = rowSelected;
+        listStyle.background = panelBg;
+        listStyle.over = solid(region, rgb(0x20262f), 1, 1);
+        listStyle.down = rowSelected;
+        skin.add("default", listStyle);
+
+        SelectBox.SelectBoxStyle selectStyle = new SelectBox.SelectBoxStyle();
+        selectStyle.font = font;
+        selectStyle.fontColor = new Color(0.90f, 0.92f, 0.96f, 1f);
+        selectStyle.overFontColor = Color.WHITE;
+        selectStyle.disabledFontColor = new Color(0.45f, 0.48f, 0.53f, 1f);
+        selectStyle.background = fieldBg;
+        selectStyle.backgroundOver = solid(region, rgb(0x16202e), 1, 1);
+        selectStyle.backgroundOpen = solid(region, rgb(0x16202e), 1, 1);
+        selectStyle.backgroundDisabled = solid(region, rgb(0x20242b), 1, 1);
+        selectStyle.scrollStyle = scrollStyle;
+        selectStyle.listStyle = listStyle;
+        skin.add("default", selectStyle);
+
+        Slider.SliderStyle sliderStyle = new Slider.SliderStyle();
+        sliderStyle.background = solid(region, rgb(0x2a3342), 4, 6);
+        sliderStyle.knob = solid(region, rgb(0x8fb4ff), 12, 18);
+        sliderStyle.knobBefore = solid(region, rgb(0x4f7fc4), 4, 6);
+        sliderStyle.knobAfter = solid(region, rgb(0x2a3342), 4, 6);
+        sliderStyle.backgroundOver = solid(region, rgb(0x35415a), 4, 6);
+        sliderStyle.backgroundDown = solid(region, rgb(0x35415a), 4, 6);
+        sliderStyle.knobOver = solid(region, rgb(0xa9c7ff), 12, 18);
+        sliderStyle.knobDown = solid(region, rgb(0xa9c7ff), 12, 18);
+        skin.add("default-horizontal", sliderStyle);
+        skin.add("default-vertical", new Slider.SliderStyle(sliderStyle));
+        skin.add("default", sliderStyle);
+
+        CheckBox.CheckBoxStyle checkStyle = new CheckBox.CheckBoxStyle();
+        checkStyle.checkboxOff = solid(region, rgb(0x2a3342), 16, 16);
+        checkStyle.checkboxOn = solid(region, rgb(0x4f7fc4), 16, 16);
+        checkStyle.checkboxOver = solid(region, rgb(0x35415a), 16, 16);
+        checkStyle.checkboxOnOver = solid(region, rgb(0x5f8fd4), 16, 16);
+        checkStyle.checkboxOffDisabled = solid(region, rgb(0x20242b), 16, 16);
+        checkStyle.checkboxOnDisabled = solid(region, rgb(0x30384a), 16, 16);
+        checkStyle.font = font;
+        checkStyle.fontColor = new Color(0.72f, 0.75f, 0.80f, 1f);
+        checkStyle.overFontColor = new Color(0.90f, 0.93f, 0.98f, 1f);
+        checkStyle.downFontColor = Color.WHITE;
+        checkStyle.disabledFontColor = new Color(0.45f, 0.48f, 0.53f, 1f);
+        skin.add("default", checkStyle);
 
         return skin;
     }

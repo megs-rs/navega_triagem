@@ -69,26 +69,29 @@ NAVEGA_DB=/home/msilva/util/triagem/triagem_hd.db ./gradlew lwjgl3:run
 9. Arrastar os divisores entre as colunas redimensiona os painéis.
 10. O foco começa em **Diretórios** (título destacado); `Tab`/`Shift+Tab` alternam os painéis; `↑`/`↓` navegam, `←`/`→` recolhem/expandem e `Enter` passa para **Arquivos**; `↑`/`↓` selecionam; `Enter` (ou duplo clique) abre o arquivo; em **Detalhes**, `Enter` volta a **Diretórios**.
 11. **Recarregar** reflete alterações feitas no banco por outro programa (ex.: o triador Python).
+12. Aplicar filtros (categoria, status, label IA, duplicata, score, tamanho, busca) altera a lista, a contagem e mostra **Filtro ativo**; **Limpar** restaura.
+13. **Só nesta pasta** limita o filtro ao diretório selecionado; desmarcado, o filtro é global. Sem filtros, a lista continua restrita à pasta.
+14. Clicar nos cabeçalhos ordena por qualquer coluna, alterna a direção e exibe `↑`/`↓`.
 
 ### Limitações conhecidas desta fase
 
 - Somente **leitura** (edição chega na Fase 3).
-- Árvore montada em memória (ok para dezenas de milhares de diretórios; lazy loading na Fase 2+).
-- Sem filtros, ordenação por coluna ou multi-seleção ainda.
-- Coluna 2 lista os arquivos **diretos** da pasta selecionada (subárvore entra na Fase 2/3).
+- Árvore montada em memória (ok para dezenas de milhares de diretórios; lazy loading ainda pendente).
+- Sem multi-seleção ainda (Fase 3).
+- Coluna 2 lista os arquivos **diretos** da pasta selecionada (subárvore entra na Fase 3).
 - A árvore vem **somente do banco**: diretórios sem arquivos indexados (pastas vazias) não aparecem.
 
 ---
 
-## Fase 2 — Filtros e ordenação ⏳
+## Fase 2 — Filtros e ordenação 🟡
 
 Objetivo: refinar a lista sem navegar pasta a pasta.
 
-- [ ] Painel de filtros: categoria, status, label IA, duplicata, score mínimo, tamanho mínimo, busca.
-- [ ] Combinar filtro com o diretório selecionado.
-- [ ] Ordenação por coluna (clique no cabeçalho).
-- [ ] Contagem total do filtro e indicador de filtro ativo.
-- [ ] Árvore com carga *lazy* por nível (escala para bases grandes).
+- [x] Painel de filtros: categoria, status, label IA, duplicata, score mínimo, tamanho mínimo, busca.
+- [x] Combinar filtro com o diretório selecionado (checkbox **Só nesta pasta**).
+- [x] Ordenação por coluna (clique no cabeçalho, com indicador `↑`/`↓`).
+- [x] Contagem total do filtro e indicador de filtro ativo.
+- [ ] Árvore com carga *lazy* por nível (adiada; não bloqueia o aceite).
 
 **Aceite:** aplicar filtros altera a lista e o total; ordenar por qualquer coluna funciona; nada é gravado.
 
@@ -159,8 +162,19 @@ Objetivo: refinar a lista sem navegar pasta a pasta.
 - `Tab` avança e `Shift+Tab` retrocede o foco entre Diretórios, Arquivos e Detalhes.
 - No campo do banco, `Tab` leva a Diretórios e `Shift+Tab` leva a Detalhes.
 
+### 2026-12-13 — Fase 2: filtros e ordenação
+
+- Barra de filtros com categoria, status, label IA, duplicata, score mínimo, tamanho mínimo e busca.
+- Filtros usam prepared statements e podem ser combinados com o diretório selecionado
+  (**Só nesta pasta**) ou aplicados globalmente.
+- Contagem e lista respeitam o mesmo `WHERE`; o indicador **Filtro ativo** mostra o escopo.
+- Cabeçalhos ordenáveis com `↑`/`↓`; direção padrão por coluna e recarga a partir da página 1.
+- Novos estilos de `SelectBox`, `List`, `Slider` e `CheckBox` no skin.
+- Testes de DAO cobrem filtros, busca com escape de `LIKE`, ordenação, paginação e valores distintos.
+- `./gradlew :core:test :lwjgl3:installDist` OK; teste de fumaça de 10s sem exceções.
+
 ## Próximo passo
 
-Validar a Fase 1 pelo roteiro acima (incluindo teclado e divisores) e então iniciar a
-**Fase 2 (filtros e ordenação)**. As pastas vazias de `COMPROVANTES` só apareceriam com uma
-augmentação opcional por leitura do filesystem, fora do escopo DB-only atual.
+Concluir a carga *lazy* da árvore (opcional, escala) e iniciar a **Fase 3 (edição de
+`review_status`/`notes`)**, preservando o escopo DB-only. As pastas vazias de `COMPROVANTES`
+só apareceriam com uma augmentação opcional por leitura do filesystem.

@@ -13,11 +13,22 @@ SQLite `triagem_hd.db` gerado pelo *Triador Local de Diretórios*.
 ## Interface (3 colunas)
 
 1. **Diretórios** — árvore montada a partir de `path`/`parent_dir`.
-2. **Arquivos** — tabela paginada do diretório selecionado.
+2. **Arquivos** — tabela paginada, com filtros e ordenação por coluna.
 3. **Detalhes** — todos os metadados do arquivo selecionado.
 
 Os divisores entre as colunas são arrastáveis. A árvore é derivada do banco: diretórios sem
 arquivos indexados (pastas vazias) não aparecem.
+
+## Filtros e ordenação
+
+- A barra de filtros oferece **categoria**, **status**, **label IA**, **duplicata**,
+  **score mínimo**, **tamanho mínimo (MB)** e **busca** por nome/caminho.
+- **Só nesta pasta** combina os filtros com o diretório selecionado; desmarcado, a busca é
+  global. Sem filtros ativos, a lista continua restrita ao diretório selecionado.
+- **Aplicar** executa os filtros; **Limpar** volta à listagem normal. `Enter` nos campos de
+  tamanho/busca também aplica.
+- Clique em um cabeçalho para ordenar; `↑`/`↓` indica a direção. Um novo clique inverte.
+- A contagem exibida e o rodapé refletem o filtro ativo.
 
 ## Teclado
 
@@ -72,7 +83,7 @@ navega/
 │       ├── NavegaApp.java
 │       ├── config/          # resolução do caminho do banco
 │       ├── db/              # conexão, executor, DAOs
-│       ├── model/           # FileRecord, DirNode, árvore
+│       ├── model/           # FileRecord, FileFilter, SortColumn, DirNode, árvore
 │       ├── ui/              # skin, panes e janela principal
 │       └── util/            # formatação (bytes, datas)
 ├── lwjgl3/                  # launcher desktop (LWJGL3)
