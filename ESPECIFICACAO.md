@@ -198,13 +198,13 @@ Os divisores verticais entre as colunas são **arrastáveis** para redimensionar
 │ [Banco: /caminho/triagem_hd.db] [Abrir] [Recarregar]      2.261 • 4,5 GB • 12 │
 ├───────────────┬──────────────────────────────────────┬───────────────────────┤
 │ 1) DIRETÓRIOS │ 2) ARQUIVOS                           │ 3) DETALHES           │
-│ (Tree por     │ (tabela paginada do diretório/filtro) │ (todos os campos do   │
+│ (Tree por     │ (tabela completa do diretório/filtro)│ (todos os campos do   │
 │  path)        │                                       │  arquivo selecionado) │
 │              │                                       │                       │
 │ ▸ /          │ nome | cat | tam | status | IA ...    │ id, path, sha256...   │
 │   ▸ run      │ foto.jpg | image | 2,3 MB | pending   │ review_status (edição)│
 │     ▸ media  │ ...                                   │ notes (edição)        │
-│              │ [< Anterior] 1–200 de N [Próxima >]   │ [Salvar]              │
+│              │ (rola V/H; sem paginação)            │ [Salvar]              │
 └───────────────┴──────────────────────────────────────┴───────────────────────┘
 ```
 
@@ -218,20 +218,21 @@ Os divisores verticais entre as colunas são **arrastáveis** para redimensionar
   (pastas vazias, por exemplo) não existem em `files` e, portanto, não aparecem.
 - Teclado: `↑`/`↓` percorrem os nós visíveis; `←` recolhe (ou vai ao pai); `→` expande
   (ou vai ao primeiro filho); `Enter` passa o foco para a coluna 2.
-- Expansão via ícones `+`/`-`; o nó raiz vem expandido.
+- Expansão via ícones `+`/`-` ou clique no nome; todos os nós indexados vêm expandidos.
+- A roda do mouse rola a árvore assim que o cursor entra no painel.
 - **Fase 1:** árvore montada em memória (adequada a dezenas de milhares de diretórios).
   **Fase 2+:** carga *lazy* por nível e virtualização para bases gigantes.
 
 ### 5.2 Coluna 2 — Arquivos
 
-- Cabeçalho fixo com colunas: `Nome`, `Categoria`, `Tamanho`, `Status`, `IA Label`, `Score`, `Dup`.
+- Cabeçalho com colunas: `Nome`, `Categoria`, `Tamanho`, `Status`, `IA Label`, `Score`, `Dup`; rola junto na horizontal para manter o alinhamento.
 - Linhas ordenáveis (clique no cabeçalho, com indicador `↑`/`↓`) — `ORDER BY` parametrizado.
-- Paginação (padrão 200 linhas): `Anterior` / `Próxima`, com `1–200 de N`.
+- Lista completa com rolagem vertical e horizontal quando necessário (sem botões de paginação); o título mostra `Arquivos (N)`.
 - Seleção de linha atualiza a coluna 3; **duplo clique** abre o arquivo no aplicativo padrão.
   Multi-seleção (Shift/Ctrl) entra na Fase 3.
-- Teclado: `↑`/`↓` selecionam linhas; `←`/`→` (ou `PageUp`/`PageDown`) paginam;
+- Teclado: `↑`/`↓` selecionam linhas; `PageUp`/`PageDown` rolam a lista;
   `Home`/`End` vão ao primeiro/último; `Enter` abre o arquivo selecionado, mantendo o foco na coluna 2.
-- Nome longo usa elipse; caminho completo aparece nos detalhes.
+- Nome longo usa elipse; quando o painel fica estreito, a tabela aumenta e pode ser rolada na horizontal.
 
 ### 5.3 Coluna 3 — Detalhes
 
@@ -239,6 +240,7 @@ Os divisores verticais entre as colunas são **arrastáveis** para redimensionar
   `size_bytes` (bruto + humano), `mtime`, `atime`, `scanned_at`, `sha256`, `is_duplicate`,
   `duplicate_group`, `media_duration_sec`, `ai_label`, `ai_summary`, `ai_useless_score`,
   `review_status`, `notes`.
+- Valores longos quebram linha conforme a largura disponível; valores sem espaços (ex.: SHA-256) são divididos em blocos. O painel rola verticalmente e, se necessário, horizontalmente.
 - A partir da Fase 3: `review_status` (SelectBox) e `notes` (TextArea) editáveis com **Salvar**.
 - Teclado: `↑`/`↓` rolam os detalhes; `←` volta para a coluna 2; `Enter` retorna à coluna 1.
 
@@ -354,8 +356,9 @@ somente leitura, preservando hashes, categorias e resultados da IA.
 ## 11. Requisitos não-funcionais
 
 - **Responsividade:** operações de banco assíncronas; UI a 60 FPS; indicador durante cargas.
-- **Escala:** suportar ≥ 1.000.000 de linhas via paginação e consultas indexadas (evolução
-  para virtualização e árvore lazy nas fases seguintes).
+- **Escala:** consultas assíncronas e indexadas; a lista completa em memória atende bem a
+  dezenas de milhares de linhas. Para bases muito grandes, evoluir para virtualização/rolagem
+  incremental e árvore lazy nas fases seguintes.
 - **Idioma:** interface em pt-BR, com acentuação correta (FreeType/DejaVu).
 - **Robustez:** banco ausente, schema divergente, banco bloqueado e SQL inválido geram
   mensagens claras sem travar.
@@ -369,9 +372,9 @@ somente leitura, preservando hashes, categorias e resultados da IA.
 | Atalho | Ação |
 | :--- | :--- |
 | `↑` / `↓` | Navegam no painel com foco (diretórios, linhas de arquivos ou rolagem dos detalhes) |
-| `←` / `→` | Diretórios: recolher/expandir; Arquivos: página anterior/próxima; Detalhes: voltar/avançar de painel |
+| `←` / `→` | Diretórios: recolher/expandir; Detalhes: voltar/avançar de painel |
 | `Home` / `End` | Primeiro/último item do painel |
-| `PageUp` / `PageDown` | Página anterior/próxima (arquivos) ou rolagem (detalhes) |
+| `PageUp` / `PageDown` | Rola arquivos ou detalhes |
 | `Tab` | Próximo painel: Diretórios → Arquivos → Detalhes → Diretórios |
 | `Shift+Tab` | Painel anterior: Diretórios → Detalhes → Arquivos → Diretórios |
 | `Enter` (Diretórios) | Passa o foco para Arquivos |
@@ -393,7 +396,7 @@ também move o foco para ele. `Tab` e `Shift+Tab` percorrem os painéis em qualq
 - **Unitários (JUnit 5)** sobre SQLite temporário criado com o schema do triador:
   - montagem e agregação da árvore de diretórios;
   - montagem do `WHERE` dos filtros;
-  - paginação e contagem;
+  - listagem completa e contagem;
   - contagem de afetados em edição em lote;
   - validador SQL (bloqueios, whitelist, exigência de `WHERE`).
 - **Checklist manual de UI** por fase (ver `ANDAMENTO.md`).
@@ -405,7 +408,7 @@ também move o foco para ele. `Tab` e `Shift+Tab` percorrem os painéis em qualq
 
 | Fase | Tema | Entregável testável |
 | :--- | :--- | :--- |
-| **1** | Fundação e leitura | Janela com 3 colunas, árvore por `path`, lista paginada, detalhes read-only |
+| **1** | Fundação e leitura | Janela com 3 colunas, árvore por `path`, lista completa com rolagem, detalhes read-only |
 | **2** | Filtros e ordenação | Painel de filtros, ordenação por coluna, contagens |
 | **3** | Edição | Editar arquivo; lote por diretório/filtro/seleção; transações |
 | **4** | Janela SQL | Referência de schema, pré-visualização, transação, whitelist |
@@ -423,6 +426,6 @@ O progresso detalhado, com critérios de teste por fase, fica em `ANDAMENTO.md`.
   `busy_timeout`, transações curtas, escrita serializada.
 - **Bases gigantes:** árvore/lista em memória pode pesar. Mitigação: fases 2+ com lazy loading
   e virtualização.
-- **Escolha de paginação:** `LIMIT/OFFSET` é simples e suficiente; para bases muito grandes,
-  avaliar *keyset pagination*.
+- **Lista completa:** a paginação foi removida a pedido; a rolagem vertical basta para o
+  volume atual. Para bases muito grandes, reavaliar paginação/virtualização.
 - **Acentuação:** depende do TTF empacotado; já resolvido com DejaVu + FreeType.

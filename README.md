@@ -13,11 +13,12 @@ SQLite `triagem_hd.db` gerado pelo *Triador Local de Diretórios*.
 ## Interface (3 colunas)
 
 1. **Diretórios** — árvore montada a partir de `path`/`parent_dir`.
-2. **Arquivos** — tabela paginada, com filtros e ordenação por coluna.
-3. **Detalhes** — todos os metadados do arquivo selecionado.
+2. **Arquivos** — tabela completa com rolagem vertical e horizontal, filtros e ordenação por coluna.
+3. **Detalhes** — todos os metadados do arquivo selecionado, com quebra de linha e rolagem.
 
 Os divisores entre as colunas são arrastáveis. A árvore é derivada do banco: diretórios sem
-arquivos indexados (pastas vazias) não aparecem.
+arquivos indexados (pastas vazias) não aparecem. Todos os diretórios indexados começam
+expandidos; clicar no nome de uma pasta revela/seleciona seus subdiretórios.
 
 ## Filtros e ordenação
 
@@ -28,14 +29,16 @@ arquivos indexados (pastas vazias) não aparecem.
 - **Aplicar** executa os filtros; **Limpar** volta à listagem normal. `Enter` nos campos de
   tamanho/busca também aplica.
 - Clique em um cabeçalho para ordenar; `↑`/`↓` indica a direção. Um novo clique inverte.
-- A contagem exibida e o rodapé refletem o filtro ativo.
+- A contagem aparece no título do painel (`Arquivos (N)`) e reflete o filtro ativo.
+- A roda do mouse rola o painel sob o cursor (vertical e horizontal, quando houver largura extra); não é necessário clicar primeiro.
+- Nos **Detalhes**, textos longos quebram linha e o painel rola verticalmente; valores sem espaços (ex.: SHA-256) são divididos em blocos.
 
 ## Teclado
 
 - O foco começa no painel **Diretórios** (título destacado); clicar em um painel move o foco.
 - `Tab`/`Shift+Tab` alternam o foco entre Diretórios, Arquivos e Detalhes.
-- `↑`/`↓` navegam no painel; `←`/`→` recolhem/expandem (diretórios) ou paginam (arquivos).
-- `Home`/`End` vão ao primeiro/último item; `PageUp`/`PageDown` paginam ou rolam os detalhes.
+- `↑`/`↓` movem a seleção; `←`/`→` recolhem/expandem diretórios.
+- `Home`/`End` vão ao primeiro/último item; `PageUp`/`PageDown` rolam arquivos ou detalhes.
 - **`Enter`** em Diretórios passa o foco para Arquivos; em Arquivos (ou **duplo clique**)
   abre o arquivo selecionado no aplicativo padrão; em Detalhes volta para Diretórios.
 - No campo do banco, **`Enter`** abre o banco informado.

@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainView {
-    private static final int PAGE = AppConfig.PAGE_SIZE;
     private static final Color STATUS_NORMAL = new Color(0.65f, 0.70f, 0.78f, 1f);
     private static final Color STATUS_ERROR = new Color(0.95f, 0.48f, 0.48f, 1f);
 
@@ -64,7 +63,6 @@ public final class MainView {
     private FileFilter currentFilter = FileFilter.NONE;
     private SortColumn sortColumn = SortColumn.SIZE;
     private boolean sortAscending;
-    private int offset;
     private long queryToken;
     private Pane focusedPane = Pane.DIRS;
 
@@ -127,9 +125,7 @@ public final class MainView {
             skin,
             this::showDetails,
             this::openFile,
-            this::sortBy,
-            () -> loadPage(offset - PAGE),
-            () -> loadPage(offset + PAGE)
+            this::sortBy
         );
         filesPane.setSortState(sortColumn, sortAscending);
         detailsPane = new DetailsPane(skin);
@@ -148,7 +144,7 @@ public final class MainView {
         Table bottom = new Table(skin);
         bottom.setBackground(skin.getDrawable("top-bg"));
         bottom.pad(5f, 12f, 5f, 12f);
-        status = new Label("Pronto. Filtros acima; setas navegam; duplo clique ou Enter abre o arquivo.", skin, "small");
+        status = new Label("Pronto. Filtros acima; roda do mouse rola; setas movem a seleção; duplo clique ou Enter abre o arquivo.", skin, "small");
         status.setColor(STATUS_NORMAL);
         bottom.add(status).left().expandX();
         root.add(bottom).growX();
@@ -179,7 +175,6 @@ public final class MainView {
         sortAscending = false;
         filesPane.setSortState(sortColumn, sortAscending);
         selectedDir = null;
-        offset = 0;
         queryToken++;
         setStatus("Abrindo banco: " + target + " ...", false);
 
@@ -223,12 +218,11 @@ public final class MainView {
             return;
         }
         selectedDir = node;
-        offset = 0;
         detailsPane.show(null);
-        loadPage(0);
+        loadList();
     }
 
-    private void loadPage(int requestedOffset) {
+    private void loadList() {
         if (selectedDir == null || fileDao == null) {
             return;
         }
@@ -238,8 +232,6 @@ public final class MainView {
         final String parentDir = filterBar.scopeToDirectory() || !filter.active() ? dir.path() : null;
         final SortColumn sort = sortColumn;
         final boolean ascending = sortAscending;
-        final int pageOffset = Math.max(0, requestedOffset);
-        final int limit = PAGE;
         final long token = ++queryToken;
 
         filesPane.setLoading("Carregando...");
@@ -248,14 +240,13 @@ public final class MainView {
             : filter.active() ? "Nenhum arquivo corresponde aos filtros." : "Nenhum arquivo neste diretório.");
         dbExecutor.run(() -> {
             long total = dao.count(filter, parentDir);
-            List<FileRecord> records = dao.page(filter, parentDir, sort, ascending, limit, pageOffset);
-            return new Page(total, records, pageOffset);
+            List<FileRecord> records = dao.list(filter, parentDir, sort, ascending);
+            return new Page(total, records);
         }, page -> {
             if (token != queryToken) {
                 return;
             }
-            offset = page.offset();
-            filesPane.showPage(page.records(), page.total(), page.offset());
+            filesPane.showPage(page.records(), page.total());
             String scope = parentDir == null ? "todos os diretórios" : dir.path();
             setStatus("Lista: " + scope + " — " + page.total() + " arquivo(s)"
                 + (filter.active() ? " • filtro ativo" : ""), false);
@@ -269,14 +260,12 @@ public final class MainView {
 
     private void applyFilter(FileFilter filter) {
         currentFilter = filter == null ? FileFilter.NONE : filter;
-        offset = 0;
-        loadPage(0);
+        loadList();
     }
 
     private void clearFilters() {
         currentFilter = FileFilter.NONE;
-        offset = 0;
-        loadPage(0);
+        loadList();
     }
 
     private void sortBy(SortColumn column) {
@@ -290,7 +279,7 @@ public final class MainView {
             sortAscending = column.defaultAscending();
         }
         filesPane.setSortState(sortColumn, sortAscending);
-        loadPage(0);
+        loadList();
     }
 
     private void showDetails(FileRecord record) {
@@ -347,7 +336,7 @@ public final class MainView {
             @Override
             public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
                 if (pointer == 0) {
-                    requestFocus(pane);
+                    focusOnClick(pane);
                 }
                 return false;
             }
@@ -403,19 +392,27 @@ public final class MainView {
     }
 
     private void requestFocus(Pane pane) {
+        applyFocus(pane);
+        switch (pane) {
+            case DIRS -> directoryPane.ensureSelection();
+            case FILES -> filesPane.selectFirstIfNone();
+            default -> {
+            }
+        }
+    }
+
+    private void focusOnClick(Pane pane) {
+        applyFocus(pane);
+    }
+
+    private void applyFocus(Pane pane) {
         focusedPane = pane;
         directoryPane.setFocused(pane == Pane.DIRS);
         filesPane.setFocused(pane == Pane.FILES);
         detailsPane.setFocused(pane == Pane.DETAILS);
         switch (pane) {
-            case DIRS -> {
-                stage.setKeyboardFocus(directoryPane);
-                directoryPane.ensureSelection();
-            }
-            case FILES -> {
-                stage.setKeyboardFocus(filesPane);
-                filesPane.selectFirstIfNone();
-            }
+            case DIRS -> stage.setKeyboardFocus(directoryPane);
+            case FILES -> stage.setKeyboardFocus(filesPane);
             case DETAILS -> stage.setKeyboardFocus(detailsPane);
         }
     }
@@ -444,8 +441,8 @@ public final class MainView {
                 switch (keycode) {
                     case Input.Keys.UP -> filesPane.moveSelection(-1);
                     case Input.Keys.DOWN -> filesPane.moveSelection(1);
-                    case Input.Keys.LEFT, Input.Keys.PAGE_UP -> filesPane.pagePrev();
-                    case Input.Keys.RIGHT, Input.Keys.PAGE_DOWN -> filesPane.pageNext();
+                    case Input.Keys.PAGE_UP -> filesPane.scrollBy(-320f);
+                    case Input.Keys.PAGE_DOWN -> filesPane.scrollBy(320f);
                     case Input.Keys.HOME -> filesPane.selectFirst();
                     case Input.Keys.END -> filesPane.selectLast();
                     case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> {
@@ -528,6 +525,6 @@ public final class MainView {
     ) {
     }
 
-    private record Page(long total, List<FileRecord> records, int offset) {
+    private record Page(long total, List<FileRecord> records) {
     }
 }

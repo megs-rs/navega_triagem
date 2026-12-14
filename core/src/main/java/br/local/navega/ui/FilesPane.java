@@ -3,12 +3,16 @@ package br.local.navega.ui;
 import br.local.navega.model.FileRecord;
 import br.local.navega.model.SortColumn;
 import br.local.navega.util.FormatUtil;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 
@@ -19,6 +23,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 public final class FilesPane extends Table {
+    private static final float W_NAME = 220f;
     private static final float W_CATEGORY = 90f;
     private static final float W_SIZE = 95f;
     private static final float W_STATUS = 120f;
@@ -32,14 +37,11 @@ public final class FilesPane extends Table {
     private final Consumer<FileRecord> onSelect;
     private final Consumer<FileRecord> onOpen;
     private final Consumer<SortColumn> onSort;
-    private final Runnable prevAction;
-    private final Runnable nextAction;
+    private final Table content = new Table();
+    private final Table header;
     private final Table rows = new Table();
     private final ScrollPane scroll;
-    private final Label info;
-    private final Label pageInfo;
-    private final TextButton prev;
-    private final TextButton next;
+    private final Vector2 rowPos = new Vector2();
     private final List<RowEntry> entries = new ArrayList<>();
     private final Map<SortColumn, Label> headerLabels = new EnumMap<>(SortColumn.class);
     private String emptyMessage = DEFAULT_EMPTY;
@@ -48,61 +50,39 @@ public final class FilesPane extends Table {
     private boolean focused;
 
     public FilesPane(Skin skin, Consumer<FileRecord> onSelect, Consumer<FileRecord> onOpen,
-                     Consumer<SortColumn> onSort, Runnable onPrev, Runnable onNext) {
+                     Consumer<SortColumn> onSort) {
         this.skin = skin;
         this.onSelect = onSelect;
         this.onOpen = onOpen;
         this.onSort = onSort;
-        this.prevAction = onPrev;
-        this.nextAction = onNext;
         setBackground(skin.getDrawable("panel-bg"));
 
         title = new Label("Arquivos", skin, "title");
-        info = new Label("", skin, "small");
-        add(title).left().pad(10f, 12f, 6f, 4f).expandX();
-        add(info).right().pad(10f, 4f, 6f, 12f).row();
+        add(title).left().pad(10f, 12f, 6f, 12f).expandX().row();
 
-        Table header = new Table(skin);
+        header = new Table(skin);
         header.setBackground(skin.getDrawable("header-bg"));
-        addHeader(header, SortColumn.NAME, 0f, true);
+        addHeader(header, SortColumn.NAME, W_NAME, true);
         addHeader(header, SortColumn.CATEGORY, W_CATEGORY, false);
         addHeader(header, SortColumn.SIZE, W_SIZE, false);
         addHeader(header, SortColumn.STATUS, W_STATUS, false);
         addHeader(header, SortColumn.AI_LABEL, W_LABEL, false);
         addHeader(header, SortColumn.SCORE, W_SCORE, false);
         addHeader(header, SortColumn.DUPLICATE, W_DUP, false);
-        add(header).growX().pad(0f, 4f, 0f, 4f).row();
 
+        content.top().left();
+        content.add(header).growX().row();
         rows.top();
-        scroll = new ScrollPane(rows, skin);
+        content.add(rows).growX().row();
+
+        scroll = new ScrollPane(content, skin);
         scroll.setFadeScrollBars(false);
-        scroll.setScrollingDisabled(true, false);
-        add(scroll).grow().pad(0f, 4f, 0f, 4f).row();
-
-        prev = new TextButton("< Anterior", skin);
-        next = new TextButton("Próxima >", skin);
-        prev.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                pagePrev();
-            }
-        });
-        next.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                pageNext();
-            }
-        });
-        pageInfo = new Label("", skin, "small");
-
-        Table footer = new Table();
-        footer.add(prev).pad(4f);
-        footer.add(pageInfo).expandX();
-        footer.add(next).pad(4f);
-        add(footer).growX().pad(4f, 6f, 6f, 6f);
+        scroll.setScrollingDisabled(false, false);
+        add(scroll).grow().pad(0f, 4f, 4f, 4f);
+        installScrollFocus();
     }
 
-    public void showPage(List<FileRecord> page, long total, int offset) {
+    public void showPage(List<FileRecord> page, long total) {
         selectedRow = null;
         selectedIndex = -1;
         entries.clear();
@@ -117,12 +97,8 @@ public final class FilesPane extends Table {
             rows.add(new Label(emptyMessage, skin, "dim")).pad(20f).row();
         }
 
-        info.setText(total + " arquivo(s)");
-        int from = total == 0 ? 0 : offset + 1;
-        int to = (int) Math.min(offset + page.size(), total);
-        pageInfo.setText(total == 0 ? "0 de 0" : from + "–" + to + " de " + total);
-        prev.setDisabled(offset <= 0);
-        next.setDisabled(offset + page.size() >= total);
+        updateTitle(Long.toString(total));
+        scroll.setScrollX(0f);
         scroll.setScrollY(0f);
         if (focused && !entries.isEmpty()) {
             selectIndex(0);
@@ -130,7 +106,7 @@ public final class FilesPane extends Table {
     }
 
     public void setLoading(String message) {
-        info.setText(message);
+        updateTitle(message);
     }
 
     public void setEmptyMessage(String message) {
@@ -152,16 +128,18 @@ public final class FilesPane extends Table {
         selectedIndex = -1;
         entries.clear();
         rows.clearChildren();
-        info.setText("");
-        pageInfo.setText("");
-        prev.setDisabled(true);
-        next.setDisabled(true);
+        updateTitle(null);
+        scroll.setScrollX(0f);
         scroll.setScrollY(0f);
     }
 
     public void setFocused(boolean focused) {
         this.focused = focused;
         title.setStyle(skin.get(focused ? "title-focus" : "title", Label.LabelStyle.class));
+    }
+
+    private void updateTitle(String suffix) {
+        title.setText(suffix == null || suffix.isBlank() ? "Arquivos" : "Arquivos (" + suffix + ")");
     }
 
     public void selectFirstIfNone() {
@@ -208,16 +186,31 @@ public final class FilesPane extends Table {
         return true;
     }
 
-    public void pagePrev() {
-        if (!prev.isDisabled()) {
-            prevAction.run();
-        }
+    public void scrollBy(float delta) {
+        float y = MathUtils.clamp(
+            scroll.getScrollY() + delta, 0f, scroll.getMaxY());
+        scroll.setScrollY(y);
     }
 
-    public void pageNext() {
-        if (!next.isDisabled()) {
-            nextAction.run();
-        }
+    private void installScrollFocus() {
+        addListener(new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+                Stage stage = getStage();
+                if (stage != null) {
+                    stage.setScrollFocus(scroll);
+                }
+            }
+
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                Stage stage = getStage();
+                if (stage != null) {
+                    stage.setScrollFocus(scroll);
+                }
+                return false;
+            }
+        });
     }
 
     private void selectIndex(int index) {
@@ -232,11 +225,14 @@ public final class FilesPane extends Table {
         selectedRow = entry.row();
         selectedRow.setBackground(skin.getDrawable("row-selected"));
         onSelect.accept(entry.record());
-        scrollToRow(selectedRow);
+        keepNameVisible(selectedRow);
     }
 
-    private void scrollToRow(Table row) {
-        scroll.scrollTo(0f, row.getY(), rows.getWidth(), row.getHeight(), false, true);
+    private void keepNameVisible(Table row) {
+        row.localToAscendantCoordinates(content, rowPos);
+        if (scroll.getScrollX() > rowPos.x) {
+            scroll.setScrollX(Math.max(0f, rowPos.x));
+        }
     }
 
     private void addHeader(Table header, SortColumn column, float width, boolean expand) {
@@ -259,7 +255,7 @@ public final class FilesPane extends Table {
         });
 
         if (expand) {
-            header.add(box).growX().fillX();
+            header.add(box).minWidth(width).growX().fillX();
         } else {
             header.add(box).width(width);
         }
@@ -283,7 +279,7 @@ public final class FilesPane extends Table {
 
         Label name = new Label(record.filename(), skin, "default");
         name.setEllipsis(true);
-        row.add(name).left().expandX().fillX().pad(3f, 6f, 3f, 6f);
+        row.add(name).left().expandX().fillX().minWidth(W_NAME).pad(3f, 6f, 3f, 6f);
         row.add(text(record.category())).width(W_CATEGORY);
         row.add(right(FormatUtil.bytes(record.sizeBytes()))).width(W_SIZE);
         row.add(text(FormatUtil.orDash(record.reviewStatus()))).width(W_STATUS);

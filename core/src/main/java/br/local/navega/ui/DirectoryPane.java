@@ -2,6 +2,9 @@ package br.local.navega.ui;
 
 import br.local.navega.model.DirNode;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -38,6 +41,7 @@ public final class DirectoryPane extends Table {
         scroll.setFadeScrollBars(false);
         scroll.setScrollingDisabled(true, false);
         add(scroll).grow().pad(0f, 4f, 4f, 4f);
+        installScrollFocus();
 
         tree.addListener(new ChangeListener() {
             @Override
@@ -46,7 +50,14 @@ public final class DirectoryPane extends Table {
                     return;
                 }
                 DirNodeNode selected = tree.getSelectedNode();
-                if (selected != null && onSelect != null) {
+                if (selected == null) {
+                    return;
+                }
+                if (selected.getChildren().size > 0 && !selected.isExpanded()) {
+                    selected.setExpanded(true);
+                    tree.layout();
+                }
+                if (onSelect != null) {
                     onSelect.accept(selected.getValue());
                 }
             }
@@ -102,9 +113,7 @@ public final class DirectoryPane extends Table {
     }
 
     public void ensureSelection() {
-        DirNodeNode selected = tree.getSelectedNode();
-        if (selected != null) {
-            scrollToNode(selected);
+        if (tree.getSelectedNode() != null) {
             return;
         }
         List<DirNodeNode> visible = visibleNodes();
@@ -226,7 +235,29 @@ public final class DirectoryPane extends Table {
             }
             node.add(buildNode(child));
         }
+        node.setExpanded(true);
         return node;
+    }
+
+    private void installScrollFocus() {
+        addListener(new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+                Stage stage = getStage();
+                if (stage != null) {
+                    stage.setScrollFocus(scroll);
+                }
+            }
+
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                Stage stage = getStage();
+                if (stage != null) {
+                    stage.setScrollFocus(scroll);
+                }
+                return false;
+            }
+        });
     }
 
     private void expandAncestors(DirNodeNode node) {

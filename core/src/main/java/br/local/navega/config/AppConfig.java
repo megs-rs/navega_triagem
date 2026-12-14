@@ -4,8 +4,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class AppConfig {
-    public static final int PAGE_SIZE = 200;
-
     private AppConfig() {
     }
 

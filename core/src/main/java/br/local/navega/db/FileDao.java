@@ -45,6 +45,10 @@ public final class FileDao {
         }
     }
 
+    public List<FileRecord> list(FileFilter filter, String parentDir, SortColumn sort, boolean ascending) {
+        return page(filter, parentDir, sort, ascending, Integer.MAX_VALUE, 0);
+    }
+
     public List<FileRecord> page(FileFilter filter, String parentDir, SortColumn sort,
                                  boolean ascending, int limit, int offset) {
         Query query = buildQuery(normalize(filter), parentDir);

@@ -98,6 +98,9 @@ class FileDaoTest {
             assertEquals(0, dao.count(new FileFilter("image", null, null, null, null, null, null), "/data/a"));
             assertEquals(2, dao.count(new FileFilter("image", null, null, null, null, null, null), "/data/b"));
 
+            List<FileRecord> all = dao.list(FileFilter.NONE, null, SortColumn.SIZE, false);
+            assertEquals(5, all.size());
+
             List<FileRecord> bySize = dao.page(FileFilter.NONE, null, SortColumn.SIZE, false, 10, 0);
             assertEquals(
                 List.of("other.jpg", "pic.jpg", "alpha.pdf", "beta.txt", "report_100%.txt"),

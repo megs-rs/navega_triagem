@@ -13,8 +13,8 @@ Legenda: **✅ concluído** · **🧪 aguardando seu teste** · **🚧 em andame
 
 | Fase | Tema | Status | Entregável testável |
 | :---: | :--- | :---: | :--- |
-| **1** | Fundação e leitura | ✅ / 🧪 | Janela com 3 colunas; árvore por `path`; lista paginada; detalhes somente leitura |
-| **2** | Filtros e ordenação | ⏳ | Painel de filtros, ordenação por coluna e contagens |
+| **1** | Fundação e leitura | ✅ / 🧪 | Janela com 3 colunas; árvore por `path`; lista completa com rolagem; detalhes somente leitura |
+| **2** | Filtros e ordenação | ✅ / 🧪 | Painel de filtros, ordenação por coluna e contagens |
 | **3** | Edição | ⏳ | Editar arquivo; lote por diretório/filtro/seleção; transações |
 | **4** | Janela SQL | ⏳ | Referência de schema, pré-visualização, transação, whitelist |
 | **5** | Segurança e polimento | ⏳ | Modo somente leitura, backup, exportar CSV, atalhos, distribuição |
@@ -31,7 +31,7 @@ Legenda: **✅ concluído** · **🧪 aguardando seu teste** · **🚧 em andame
 - [x] Resolução do caminho do banco (`-Dnavega.db`, `NAVEGA_DB`, busca relativa) + campo **Abrir/Recarregar**.
 - [x] Camada de banco assíncrona (`DbExecutor`, thread única) e DAOs (`FileDao`, `DirectoryDao`).
 - [x] **Coluna 1 — Diretórios:** árvore derivada de `parent_dir`/`path`, com contagem agregada.
-- [x] **Coluna 2 — Arquivos:** tabela com nome, categoria, tamanho, status, label IA, score, duplicata; paginação de 200.
+- [x] **Coluna 2 — Arquivos:** tabela com nome, categoria, tamanho, status, label IA, score, duplicata; lista completa com rolagem.
 - [x] **Coluna 3 — Detalhes:** todos os campos formatados (bytes, datas, hash, IA, revisão).
 - [x] Divisores **arrastáveis** entre as colunas, com faixa de arraste destacada.
 - [x] Navegação por **teclado** com foco visual e progressão `Enter`: Diretórios → Arquivos; em Detalhes, volta a Diretórios.
@@ -63,8 +63,8 @@ NAVEGA_DB=/home/msilva/util/triagem/triagem_hd.db ./gradlew lwjgl3:run
 3. A coluna **Diretórios** exibe a árvore; uma pasta com arquivos já vem selecionada.
 4. A coluna **Arquivos** lista os arquivos da pasta (ordenados por tamanho desc).
 5. Clicar num arquivo preenche a coluna **Detalhes**; **duplo clique** ou `Enter` na coluna **Arquivos** abre o arquivo no aplicativo padrão.
-6. Os botões **< Anterior / Próxima >** paginam quando há mais de 200 arquivos.
-7. Expandir/recolher nós da árvore troca a listagem do diretório.
+6. A roda do mouse rola os arquivos; `PageUp`/`PageDown` também rolam.
+7. Clicar em uma pasta (ou em sua seta) expande/recolhe os subdiretórios e troca a listagem.
 8. Alterar o caminho e clicar **Abrir** carrega outro banco; caminho inválido mostra erro no rodapé.
 9. Arrastar os divisores entre as colunas redimensiona os painéis.
 10. O foco começa em **Diretórios** (título destacado); `Tab`/`Shift+Tab` alternam os painéis; `↑`/`↓` navegam, `←`/`→` recolhem/expandem e `Enter` passa para **Arquivos**; `↑`/`↓` selecionam; `Enter` (ou duplo clique) abre o arquivo; em **Detalhes**, `Enter` volta a **Diretórios**.
@@ -83,7 +83,7 @@ NAVEGA_DB=/home/msilva/util/triagem/triagem_hd.db ./gradlew lwjgl3:run
 
 ---
 
-## Fase 2 — Filtros e ordenação 🟡
+## Fase 2 — Filtros e ordenação ✅ (aguardando seu teste 🧪)
 
 Objetivo: refinar a lista sem navegar pasta a pasta.
 
@@ -91,6 +91,10 @@ Objetivo: refinar a lista sem navegar pasta a pasta.
 - [x] Combinar filtro com o diretório selecionado (checkbox **Só nesta pasta**).
 - [x] Ordenação por coluna (clique no cabeçalho, com indicador `↑`/`↓`).
 - [x] Contagem total do filtro e indicador de filtro ativo.
+- [x] Lista completa com rolagem vertical e horizontal (botões **Anterior/Próxima** removidos a pedido).
+- [x] Árvore com todos os diretórios indexados expandidos e clique selecionando/abrindo subpastas.
+- [x] Roda do mouse ativa ao passar o cursor por qualquer painel; clique não reposiciona a árvore.
+- [x] Detalhes com quebra de linha, rolagem vertical e blocos para valores sem espaços.
 - [ ] Árvore com carga *lazy* por nível (adiada; não bloqueia o aceite).
 
 **Aceite:** aplicar filtros altera a lista e o total; ordenar por qualquer coluna funciona; nada é gravado.
