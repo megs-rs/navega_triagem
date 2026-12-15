@@ -14,8 +14,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 
 public final class DetailsPane extends Table {
-    private static final float KEY_WIDTH = 125f;
-    private static final float VALUE_MIN_WIDTH = 160f;
+    private static final float KEY_WIDTH = 170f;
+    private static final float VALUE_MIN_WIDTH = 140f;
 
     private final Skin skin;
     private final Label title;
@@ -134,7 +134,9 @@ public final class DetailsPane extends Table {
     }
 
     private void addKey(String key) {
-        content.add(new Label(key, skin, "dim")).left().top().width(KEY_WIDTH).pad(2f, 12f, 2f, 4f);
+        Label label = new Label(key, skin, "dim");
+        label.setEllipsis(true);
+        content.add(label).left().top().width(KEY_WIDTH).pad(2f, 12f, 2f, 4f);
     }
 
     private void resetScroll() {
